@@ -16,7 +16,7 @@ struct TransmissionRemoteGUIApp: App {
         WindowGroup(id: Self.mainWindowID) {
             ContentView()
                 .environment(model)
-
+                .preferredColorScheme(model.appearanceMode.colorScheme)
                 .frame(minWidth: 960, minHeight: 560)
         }
         .windowToolbarStyle(.unified)
@@ -41,6 +41,7 @@ struct TransmissionRemoteGUIApp: App {
         Settings {
             SettingsView()
                 .environment(model)
+                .preferredColorScheme(model.appearanceMode.colorScheme)
                 .frame(width: 580, height: 460)
         }
 
@@ -48,10 +49,22 @@ struct TransmissionRemoteGUIApp: App {
         // speed graph + stats (Stats-app style) and window/quit controls.
         MenuBarExtra {
             MenuBarContent(model: model)
+                .preferredColorScheme(model.appearanceMode.colorScheme)
         } label: {
             MenuBarLabel(model: model, delegate: appDelegate)
+                .preferredColorScheme(model.appearanceMode.colorScheme)
         }
         .menuBarExtraStyle(.window)
+    }
+}
+
+private extension AppAppearanceMode {
+    var colorScheme: ColorScheme? {
+        switch self {
+        case .system: nil
+        case .light: .light
+        case .dark: .dark
+        }
     }
 }
 
