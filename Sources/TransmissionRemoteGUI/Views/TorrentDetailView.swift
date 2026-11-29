@@ -209,6 +209,7 @@ private struct LabelsEditor: View {
             }
             if TorrentLabels.problem(with: newLabel) == .containsComma {
                 Text(loc("A címke nem tartalmazhat vesszőt.")).font(.caption).foregroundStyle(.red)
+                    .accessibilityIdentifier("detail.label.error")
             }
         }
         .font(.callout)
