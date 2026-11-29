@@ -41,6 +41,17 @@ struct ServerEditView: View {
                     TextField("Port", text: $port)
                     TextField(loc("RPC útvonal"), text: $path)
                     Toggle("HTTPS", isOn: $useHTTPS)
+                    if showsCleartextWarning {
+                        Label {
+                            Text(loc("Titkosítatlan kapcsolat: a jelszó olvashatóan megy át a hálózaton."))
+                                .foregroundStyle(.secondary)
+                        } icon: {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .foregroundStyle(.orange)
+                        }
+                        .font(.callout)
+                        .accessibilityIdentifier("cleartext-warning")
+                    }
                     TextField(loc("Felhasználónév (opcionális)"), text: $username)
                     SecureField(loc("Jelszó (opcionális)"), text: $password)
                     HStack {
@@ -191,6 +202,11 @@ struct ServerEditView: View {
         }
         guard let server, watchFolderPath == server.watchFolderPath else { return nil }
         return model.watchFolders.problems[server.id]
+    }
+
+    private var showsCleartextWarning: Bool {
+        ServerConfig(host: host, port: Int(port) ?? 9091, useHTTPS: useHTTPS,
+                     username: username, password: password).sendsCredentialsInCleartext
     }
 
     private var mappingsAreValid: Bool {

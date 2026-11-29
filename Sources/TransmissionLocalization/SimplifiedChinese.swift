@@ -200,6 +200,7 @@ let simplifiedChineseStrings: [String: String] = [
     "RPC útvonal": "RPC 路径",
     "Felhasználónév (opcionális)": "用户名（可选）",
     "Jelszó (opcionális)": "密码（可选）",
+    "Titkosítatlan kapcsolat: a jelszó olvashatóan megy át a hálózaton.": "未加密连接：密码将以明文形式在网络上传输。",
     "mp": "秒",
     "perc": "分钟",
     "A művelet nem sikerült": "操作失败",

@@ -1230,5 +1230,6 @@ await testFileTree(t)
 await testQueue(t)
 await testTrackerEditing(t)
 await testWatchFolder(t)
+await testHostLocality(t)
 
 exit(Int32(t.summary()))

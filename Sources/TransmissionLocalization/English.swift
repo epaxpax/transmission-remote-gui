@@ -203,6 +203,7 @@ let englishStrings: [String: String] = [
     "RPC útvonal": "RPC path",
     "Felhasználónév (opcionális)": "Username (optional)",
     "Jelszó (opcionális)": "Password (optional)",
+    "Titkosítatlan kapcsolat: a jelszó olvashatóan megy át a hálózaton.": "Unencrypted connection: the password crosses the network in plain text.",
     "mp": "s",
     // Action failure alert
     "A művelet nem sikerült": "The action failed",
