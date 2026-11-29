@@ -167,6 +167,8 @@ def windows():
     p = pid()
     if not p:
         return []
+    if _server_up():
+        return _request("windows", pid=p)["windows"]
     script = os.path.join(WORK, "windows.swift")
     os.makedirs(WORK, exist_ok=True)
     if not os.path.exists(script) or open(script).read() != _WIN_SWIFT:
@@ -190,7 +192,64 @@ def screenshot(path, window_id=None):
 # Claude Code is attributed to `osascript`, which cannot be picked in System Settings.
 
 HELPER = "/Applications/TRGUI UITest Helper.app"
+AXD = os.path.join(WORK, "axd")
 _seq = 0
+_server = None   # None: not probed yet, False: one-shot launches, int: pid of the --serve helper
+
+
+def _server_up():
+    """A long-lived `--serve` helper (see helper/main.swift) instead of one LaunchServices launch
+    per call. Started on first use and shared by the following suites; an older helper build
+    without it keeps the one-shot path."""
+    global _server
+    if _server is False:
+        return False
+    try:
+        with open(os.path.join(AXD, "ready.json")) as f:
+            p = json.load(f)["pid"]
+        os.kill(p, 0)
+        _server = p
+        return True
+    except (OSError, ValueError, KeyError):
+        pass
+    try:
+        with open(os.path.join(HELPER, "Contents", "Info.plist"), "rb") as f:
+            capable = plistlib.load(f).get("TRGUIHelperServe", False)
+    except OSError:
+        capable = False
+    if not capable:
+        _server = False
+        return False
+    os.makedirs(AXD, exist_ok=True)
+    for name in os.listdir(AXD):
+        os.remove(os.path.join(AXD, name))
+    sh("open", "-g", "-n", "-a", HELPER, "--args", "--serve", AXD, check=False)
+    try:
+        wait_for(lambda: os.path.exists(os.path.join(AXD, "ready.json")), timeout=20, step=0.05, what="helper server")
+        with open(os.path.join(AXD, "ready.json")) as f:
+            _server = json.load(f)["pid"]
+        return True
+    except (AssertionError, OSError, ValueError, KeyError):
+        _server = False
+        return False
+
+
+def _request(op, **fields):
+    global _seq
+    _seq += 1
+    name = f"req-{os.getpid()}-{_seq:07d}.json"
+    tmp = os.path.join(AXD, "." + name)
+    with open(tmp, "w") as f:
+        json.dump(dict(fields, op=op), f)
+    os.rename(tmp, os.path.join(AXD, name))
+    res = os.path.join(AXD, "res-" + name[4:])
+    wait_for(lambda: os.path.exists(res), timeout=30, step=0.01, what="helper result")
+    with open(res) as f:
+        r = json.load(f)
+    os.remove(res)
+    if not r["trusted"]:
+        raise RuntimeError(f"{HELPER} has no Accessibility access (System Settings → Privacy → Accessibility)")
+    return r
 
 
 def osa(script):
@@ -200,6 +259,12 @@ def osa(script):
     out = os.path.join(WORK, f"ax-{_seq}.json")
     with open(src, "w") as f:
         f.write(script)
+    if _server_up():
+        r = _request("osa", script=src)
+        os.remove(src)
+        if r["status"] != 0:
+            raise RuntimeError(r["stderr"].strip())
+        return r["stdout"].strip()
     if os.path.exists(out):
         os.remove(out)
     # -g: never steal focus. LaunchServices occasionally refuses a launch on a busy machine
@@ -251,10 +316,56 @@ def ax_id(identifier, action, scope="window 1", attempts=3):
                 raise
             time.sleep(0.7)
 
+_SCOPE_ROLES = {"window": "AXWindow", "sheet": "AXSheet"}
+
+
+def _scope_steps(scope):
+    """"sheet 1 of window 1" → [["AXWindow", 1], ["AXSheet", 1]]; None if not that simple."""
+    steps = []
+    for part in reversed(scope.split(" of ")):
+        kind, _, n = part.strip().rpartition(" ")
+        if kind not in _SCOPE_ROLES or not n.isdigit():
+            return None
+        steps.append([_SCOPE_ROLES[kind], int(n)])
+    return steps
+
+
 def _ax_id(identifier, action, scope="window 1"):
     """Runs `action` (AppleScript inside `tell process`, the element is `e`) on the element with
-    this accessibility identifier under `scope`. The tree is walked level by level: `entire
-    contents` comes back empty through the helper, and `whose` cannot filter on AXIdentifier."""
+    this accessibility identifier under `scope`. The helper server finds it natively and the
+    script goes straight to it by child index, re-checking the identifier; without the server,
+    or when the tree changed in between, the AppleScript walk does the search."""
+    steps = _scope_steps(scope)
+    p = pid()
+    if steps and p and _server_up():
+        r = _request("find", pid=p, ident=identifier, scope=steps)
+        if r["scope"]:
+            if r["path"] is None:
+                raise RuntimeError(f"no element with identifier {identifier}")
+            ref = " of ".join(f"UI element {i}" for i in reversed(r["path"])) + " of root"
+            try:
+                return osa(f'''tell application "System Events" to tell process "{PROCESS}" to set root to {scope}
+try
+  tell application "System Events" to tell process "{PROCESS}"
+    set e to {ref}
+    set found to value of attribute "AXIdentifier" of e
+  end tell
+on error
+  set found to missing value
+end try
+if found is not "{identifier}" then error "native path mismatch"
+tell application "System Events" to tell process "{PROCESS}"
+{action}
+end tell''')
+            except RuntimeError as e:
+                if "native path mismatch" not in str(e):
+                    raise
+    return _ax_id_walk(identifier, action, scope)
+
+
+def _ax_id_walk(identifier, action, scope="window 1"):
+    """The tree is walked level by level: `entire contents` comes back empty through the
+    helper, and `whose` cannot filter on AXIdentifier."""
     return osa(f'''on findId(el, ident, depth)
   tell application "System Events"
     set kids to {{}}
