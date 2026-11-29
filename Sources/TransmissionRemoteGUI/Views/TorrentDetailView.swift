@@ -197,47 +197,45 @@ private struct LabelsEditor: View {
                         Image(systemName: "xmark.circle.fill")
                     }
                     .buttonStyle(.plain).foregroundStyle(.secondary)
+                    .accessibilityIdentifier("detail.label.remove")
                 }
             }
             HStack {
                 TextField(loc("Új címke"), text: $newLabel).onSubmit { add() }
+                    .accessibilityIdentifier("detail.label.new")
                 Button(loc("Hozzáad")) { add() }
-                    .disabled(newLabel.trimmingCharacters(in: .whitespaces).isEmpty)
+                    .disabled(TorrentLabels.problem(with: newLabel) != nil)
+                    .accessibilityIdentifier("detail.label.add")
+            }
+            if TorrentLabels.problem(with: newLabel) == .containsComma {
+                Text(loc("A címke nem tartalmazhat vesszőt.")).font(.caption).foregroundStyle(.red)
             }
         }
         .font(.callout)
     }
 
     private func add() {
-        let t = newLabel.trimmingCharacters(in: .whitespaces)
+        guard TorrentLabels.problem(with: newLabel) == nil else { return }
+        let label = TorrentLabels.normalized(newLabel)
         newLabel = ""
-        add(t)
-    }
-
-    private func add(_ label: String) {
-        let value = label.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !value.isEmpty else { return }
-        var labels = torrent.labels ?? []
-        guard !labels.contains(value) else { return }
-        labels.append(value)
-        Task { await model.setLabels(labels, ids: .ids([.id(torrent.id)])) }
+        edit { TorrentLabels.adding(label, to: $0) }
     }
 
     private func toggle(_ label: String) {
-        var labels = Set(torrent.labels ?? [])
-        if labels.contains(label) { labels.remove(label) }
-        else { labels.insert(label) }
-        replaceLabels(labels.sorted())
+        edit { TorrentLabels.toggling(label, in: $0) }
     }
 
     private func replaceLabels(_ labels: [String]) {
-        guard labels != (torrent.labels ?? []) else { return }
-        Task { await model.setLabels(labels, ids: .ids([.id(torrent.id)])) }
+        edit { _ in labels }
     }
 
     private func remove(_ label: String) {
-        let labels = (torrent.labels ?? []).filter { $0 != label }
-        Task { await model.setLabels(labels, ids: .ids([.id(torrent.id)])) }
+        edit { $0.filter { $0 != label } }
+    }
+
+    private func edit(_ transform: @escaping ([String]) -> [String]) {
+        let id = torrent.id
+        Task { await model.editLabels(torrentID: id, transform) }
     }
 }
 

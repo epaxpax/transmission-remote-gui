@@ -37,7 +37,7 @@ struct TorrentListView: View {
                         hasPathMappings: !(model.selectedServer?.pathMappings ?? []).isEmpty,
                         labelsSupported: model.labelsSupported,
                         labelChoices: model.labelGroups.map(\.value),
-                        onSetLabels: { id, labels in Task { await model.setLabels(labels, ids: .ids([.id(id)])) } },
+                        onEditLabels: { id, edit in Task { await model.editLabels(torrentID: id, edit) } },
                         onCommand: handle
                     )
                 }

@@ -16,7 +16,7 @@ struct TorrentTableView: NSViewRepresentable {
     var hasPathMappings = false
     var labelsSupported = false
     var labelChoices: [String] = []
-    var onSetLabels: (Int, [String]) -> Void = { _, _ in }
+    var onEditLabels: (Int, @escaping ([String]) -> [String]) -> Void = { _, _ in }
     /// Invoked when a context-menu command is chosen. The targeted torrents are captured
     /// when the menu opens, so the command never depends on the selection binding having
     /// propagated back to SwiftUI in the meantime.
@@ -403,8 +403,9 @@ struct TorrentTableView: NSViewRepresentable {
                 let cell = (tableView.makeView(withIdentifier: id, owner: nil) as? LabelPickerCell) ?? {
                     let c = LabelPickerCell(); c.identifier = id; return c
                 }()
-                cell.configure(labels: t.labels ?? [], choices: parent.labelChoices, fontSize: fontSize) { labels in
-                    self.parent.onSetLabels(t.id, labels)
+                let torrentID = t.id
+                cell.configure(labels: t.labels ?? [], choices: parent.labelChoices, fontSize: fontSize) { edit in
+                    self.parent.onEditLabels(torrentID, edit)
                 }
                 return cell
             } else {

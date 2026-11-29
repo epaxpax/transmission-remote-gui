@@ -105,9 +105,10 @@ private struct TorrentAddArgs: Encodable {
     var metainfo: String?
     var paused: Bool?
     var downloadDir: String?
+    var labels: [String]?
 
     private enum CodingKeys: String, CodingKey {
-        case filename, metainfo, paused
+        case filename, metainfo, paused, labels
         case downloadDir = "download-dir"
     }
 }
@@ -346,16 +347,17 @@ public extension RPCClient {
 
     /// Add a torrent from a magnet link or URL (`filename`).
     @discardableResult
-    func torrentAdd(filename: String, paused: Bool = false, downloadDir: String? = nil) async throws -> TorrentAddResult {
-        let args = TorrentAddArgs(filename: filename, metainfo: nil, paused: paused, downloadDir: downloadDir)
+    /// `labels` is only understood by RPC 17+ (see `TorrentLabelSupport.addAcceptsLabels`).
+    func torrentAdd(filename: String, paused: Bool = false, downloadDir: String? = nil, labels: [String]? = nil) async throws -> TorrentAddResult {
+        let args = TorrentAddArgs(filename: filename, metainfo: nil, paused: paused, downloadDir: downloadDir, labels: labels)
         return try await send(method: "torrent-add", arguments: args)
     }
 
     /// Add a torrent from the contents of a `.torrent` file (base64 metainfo).
     /// Pass nil for paused to honour the daemon’s start-added-torrents setting.
     @discardableResult
-    func torrentAdd(metainfoBase64: String, paused: Bool? = false, downloadDir: String? = nil) async throws -> TorrentAddResult {
-        let args = TorrentAddArgs(filename: nil, metainfo: metainfoBase64, paused: paused, downloadDir: downloadDir)
+    func torrentAdd(metainfoBase64: String, paused: Bool? = false, downloadDir: String? = nil, labels: [String]? = nil) async throws -> TorrentAddResult {
+        let args = TorrentAddArgs(filename: nil, metainfo: metainfoBase64, paused: paused, downloadDir: downloadDir, labels: labels)
         return try await send(method: "torrent-add", arguments: args)
     }
 
