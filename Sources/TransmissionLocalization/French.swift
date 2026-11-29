@@ -1,12 +1,4 @@
-//
-//  French.swift
-//  TransmissionRemoteGUI
-//
-//  Created by MeTaLnOdEuG on 22/11/2026.
-//
-
-import Foundation
-
+/// Hungarian source keys → French UI strings.
 let frenchStrings: [String: String] = [
     // Tracker editing
     "Eltávolítás": "Supprimer",
@@ -187,7 +179,7 @@ let frenchStrings: [String: String] = [
     "Országadatok: DB-IP": "Données de pays : DB-IP",
     "Nincs tracker információ": "Aucune information sur le tracker",
     "Seedek": "Sources",
-    "Leecherek": "Clients",
+    "Leecherek": "Leechers",
 
     // Add torrent
     "Torrent hozzáadása": "Ajouter un torrent",
@@ -272,7 +264,7 @@ let frenchStrings: [String: String] = [
     "Mit változtatna": "Quelles seraient les modifications",
     "Torrent": "Torrent",
     "Változás": "Modification",
-    "Alkalmazás": "Application",
+    "Alkalmazás": "Appliquer",
     "Egyetlen torrenten sem változna semmi.": "Aucun torrent ne serait modifié.",
     "Nem sikerült ellenőrizni a változásokat.": "Impossible de vérifier les modifications.",
 
@@ -484,7 +476,7 @@ let frenchPack = LanguagePack(
         "Ellenőrzésre vár": "En attente de vérification",
         "Ellenőrzés": "Vérification",
         "Letöltésre vár": "En attente de téléchargement",
-        "Letöltés": "Téléchargement",
+        "Letöltés": "En téléchargement",
         "Seedelésre vár": "En attente de partage",
         "Seedelés": "En partage"
     ]
