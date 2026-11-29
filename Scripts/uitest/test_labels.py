@@ -73,6 +73,8 @@ def sheet_open():
 
 ui.setup(APP)
 ui.defaults("appLanguage", "english")
+# Step 3 needs the details pane; don't inherit its state from whichever suite ran before.
+ui.defaults("showInspector", True)
 try:
     ui.remove_all()
     seed = os.path.join(ui.WORK, "labels-seed.torrent")
