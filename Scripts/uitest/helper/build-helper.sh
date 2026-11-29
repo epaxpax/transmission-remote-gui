@@ -15,6 +15,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>CFBundleExecutable</key><string>helper</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>LSUIElement</key><true/>
+    <key>TRGUIHelperServe</key><true/>
     <key>NSAppleEventsUsageDescription</key><string>Drives Transmission Remote GUI in UI tests.</string>
 </dict></plist>
 PLIST
