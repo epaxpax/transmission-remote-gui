@@ -160,6 +160,16 @@ t.test("Every English key has a French translation") {
     try t.equal(missing, [])
 }
 
+t.test("Every English status has a French translation") {
+    let missing = englishPack.statuses.keys.filter { (frenchPack.statuses[$0] ?? "").isEmpty }.sorted()
+    try t.equal(missing, [])
+}
+t.test("French tab labels and statuses stay distinct") {
+    for key in frenchPack.statuses.keys where frenchPack.strings[key] != nil && englishPack.statuses[key] != englishPack.strings[key] {
+        try t.expect(frenchPack.statuses[key] != frenchPack.strings[key], "French status collides with label: \(key)")
+    }
+}
+
 t.test("French locale and language detection") {
     try t.equal(AppLanguage.resolve(preferredLanguages: ["fr-FR"]), .french)
     l10n.language = .french
@@ -171,6 +181,7 @@ for entry in TorrentRowMenu.layout {
     t.test("Row menu command translated: \(entry.command)") {
         try t.expect(englishPack.strings[entry.titleKey] != nil, "Missing English menu title")
         try t.expect(simplifiedChinesePack.strings[entry.titleKey] != nil, "Missing Chinese menu title")
+        try t.expect(frenchPack.strings[entry.titleKey] != nil, "Missing French menu title")
     }
 }
 for (key, english, chinese) in [
@@ -205,7 +216,7 @@ t.test("All seven torrent statuses are translated into French") {
         "Ellenőrzésre vár": "En attente de vérification",
         "Ellenőrzés": "Vérification",
         "Letöltésre vár": "En attente de téléchargement",
-        "Letöltés": "Téléchargement",
+        "Letöltés": "En téléchargement",
         "Seedelésre vár": "En attente de partage",
         "Seedelés": "En partage"
     ]
@@ -236,7 +247,7 @@ t.test("Download tab and downloading status do not collide") {
     try t.equal(l10n.status("Letöltés"), "下载中")
     l10n.language = .french
     try t.equal(l10n.text("Letöltés"), "Téléchargement")
-    try t.equal(l10n.status("Letöltés"), "Téléchargement")
+    try t.equal(l10n.status("Letöltés"), "En téléchargement")
     try t.equal(l10n.status("custom daemon status"), "custom daemon status")
 }
 t.test("Known tracker success translated, arbitrary diagnostics untouched") {
@@ -257,7 +268,7 @@ t.test("Notification title and minutes follow language") {
     try t.equal(l10n.text("Torrent kész"), "种子下载完成")
     try t.equal(l10n.text("perc"), "分钟")
 }
-for (language, locale) in [(AppLanguage.hungarian, "hu_HU"), (.english, "en_US"), (.simplifiedChinese, "zh_CN")] {
+for (language, locale) in [(AppLanguage.hungarian, "hu_HU"), (.english, "en_US"), (.simplifiedChinese, "zh_CN"), (.french, "fr_FR")] {
     t.test("Weekday locale for \(language.rawValue)") {
         l10n.language = language
         try t.equal(l10n.locale.identifier, locale)
