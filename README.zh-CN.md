@@ -164,6 +164,13 @@ transmission-daemon --foreground --port 9091
 
 - 支持 JSON-RPC 2.0（Transmission 4.1+）
 
+## 贡献者
+
+感谢所有贡献代码的朋友：
+
+- [@chenz93](https://github.com/chenz93) — 按服务器的监听文件夹
+- [@metalnodeug](https://github.com/metalnodeug) — 法语界面、HTTP 服务器、标签选择器、浅色/深色外观、紧凑详情面板
+
 ## 许可证
 
 [MIT](LICENSE) © 2026 Viktor Falcsik

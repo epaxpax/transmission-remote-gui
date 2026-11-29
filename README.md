@@ -179,6 +179,13 @@ transmission-daemon --foreground --port 9091
 
 - JSON-RPC 2.0 (Transmission 4.1+) support
 
+## Contributors
+
+Thanks to everyone who sent code:
+
+- [@chenz93](https://github.com/chenz93) — per-server watch folders
+- [@metalnodeug](https://github.com/metalnodeug) — French localization, HTTP servers, label pickers, light/dark appearance, compact details panel
+
 ## License
 
 [MIT](LICENSE) © 2026 Viktor Falcsik

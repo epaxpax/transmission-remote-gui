@@ -167,6 +167,13 @@ transmission-daemon --foreground --port 9091
 
 - JSON-RPC 2.0 (Transmission 4.1+) támogatás
 
+## Közreműködők
+
+Köszönet mindenkinek, aki kóddal segített:
+
+- [@chenz93](https://github.com/chenz93) — szerverenkénti figyelt mappa
+- [@metalnodeug](https://github.com/metalnodeug) — francia fordítás, HTTP-s szerverek, címkeválasztók, világos/sötét megjelenés, kompakt részletek panel
+
 ## Licenc
 
 [MIT](LICENSE) © 2026 Viktor Falcsik
