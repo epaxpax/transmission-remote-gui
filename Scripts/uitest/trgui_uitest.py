@@ -601,12 +601,36 @@ nap(0.4); ev(2, {x2}, {y2}); nap(0.2);
     osa(f'run script "{js.replace(chr(34), chr(92) + chr(34))}" in "JavaScript"')
 
 
+_dci = None
+
+
+def double_click_interval():
+    """The system double-click interval (seconds)."""
+    global _dci
+    if _dci is None:
+        r = sh("defaults", "read", "-g", "com.apple.mouse.doubleClickThreshold", check=False)
+        try:
+            _dci = float(r.stdout.strip())
+        except ValueError:
+            _dci = 0.5
+    return _dci
+
+
+def _settle_primary_click():
+    """A primary click is only finished once the double-click interval has passed: NSTableView
+    collapses a multi-selection to the clicked row with a delayed perform after that interval
+    (so a double-click can act on the whole selection), and a second click at the same spot
+    inside it would count as a double-click. The one-shot helper launch used to hide this."""
+    time.sleep(double_click_interval() + 0.15)
+
+
 def left_click(x, y):
     """Real primary click via CGEvent — hits wherever the view's hit-test says, unlike AXPress."""
     js = f'''ObjC.import("CoreGraphics"); ObjC.import("Foundation");
 function ev(t) {{ var e = $.CGEventCreateMouseEvent($(), t, $.CGPointMake({x}, {y}), 0); $.CGEventPost(0, e); }}
 ev(5); $.NSThread.sleepForTimeInterval(0.1); ev(1); $.NSThread.sleepForTimeInterval(0.05); ev(2);'''
     osa(f'run script "{js.replace(chr(34), chr(92) + chr(34))}" in "JavaScript"')
+    _settle_primary_click()
 
 def right_click(x, y, ctrl=False):
     """Real secondary click (or Ctrl+primary click) via CGEvent."""
@@ -619,6 +643,8 @@ ev(5); $.NSThread.sleepForTimeInterval(0.1); ev(1); $.NSThread.sleepForTimeInter
 function ev(t) {{ var e = $.CGEventCreateMouseEvent($(), t, $.CGPointMake({x}, {y}), 1); $.CGEventPost(0, e); }}
 ev(5); $.NSThread.sleepForTimeInterval(0.1); ev(3); $.NSThread.sleepForTimeInterval(0.05); ev(4);'''
     osa(f'run script "{js.replace(chr(34), chr(92) + chr(34))}" in "JavaScript"')
+    if ctrl:
+        _settle_primary_click()
 
 
 def jxa(code):
