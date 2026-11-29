@@ -13,6 +13,10 @@ permissions:
   contents: read
   pull-requests: read
 
+concurrency:
+  group: guard-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   secrets:
     runs-on: ubuntu-latest
