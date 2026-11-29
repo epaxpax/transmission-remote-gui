@@ -374,6 +374,8 @@ let englishStrings: [String: String] = [
     "Címkék": "Labels",
     "Nincs címke": "No label",
     "Létrehozás": "Create",
+    "A címke nem tartalmazhat vesszőt.": "Label cannot contain a comma.",
+    "A torrent hozzáadva, de a címkéket nem sikerült beállítani:": "The torrent was added, but its labels could not be set:",
     "Új címke…": "New label…",
     "Összes címke": "All Labels",
     "Új címke": "New label",

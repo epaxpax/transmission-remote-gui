@@ -241,4 +241,48 @@ public enum TorrentLabelSupport {
     public static func isSupported(rpcVersion: Int?) -> Bool {
         (rpcVersion ?? minimumRPCVersion) >= minimumRPCVersion
     }
+
+    /// `torrent-add` accepts `labels` from Transmission 4.0 (RPC 17). Older or unknown
+    /// daemons get the labels in a follow-up `torrent-set` instead.
+    public static let addLabelsMinimumRPCVersion = 17
+
+    public static func addAcceptsLabels(rpcVersion: Int?) -> Bool {
+        (rpcVersion ?? 0) >= addLabelsMinimumRPCVersion
+    }
+}
+
+/// Single-label edits for the label menus (list cell, detail pane, Add dialog). Existing
+/// labels keep their order and new ones are appended, matching `apply(_:to:)`.
+extension TorrentLabels {
+    public enum Problem: Equatable, Sendable {
+        case empty
+        /// The daemon rejects a label containing a comma.
+        case containsComma
+    }
+
+    public static func normalized(_ raw: String) -> String {
+        raw.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    public static func problem(with raw: String) -> Problem? {
+        let value = normalized(raw)
+        if value.isEmpty { return .empty }
+        if value.contains(",") { return .containsComma }
+        return nil
+    }
+
+    public static func adding(_ label: String, to labels: [String]) -> [String] {
+        guard problem(with: label) == nil else { return labels }
+        return apply(.modify(add: [normalized(label)], remove: []), to: labels)
+    }
+
+    public static func toggling(_ label: String, in labels: [String]) -> [String] {
+        let present = labels.contains { $0.lowercased() == label.lowercased() }
+        return present ? apply(.modify(add: [], remove: [label]), to: labels) : adding(label, to: labels)
+    }
+
+    /// Known labels plus the given extras (e.g. ones just created), without duplicates.
+    public static func choices(_ known: [String], including extra: [String]) -> [String] {
+        apply(.replace(known + extra), to: [])
+    }
 }

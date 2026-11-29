@@ -13,8 +13,12 @@ struct AddTorrentView: View {
     @State private var isAdding = false
     /// Daemon-side destination for this torrent only; prefilled with the daemon's default.
     @State private var downloadDir = ""
-    @State private var selectedLabels: Set<String> = []
+    @State private var selectedLabels: [String] = []
+    /// Labels created in this dialog; listed in the menu so they can be unticked again.
+    @State private var createdLabels: [String] = []
     @State private var newLabel = ""
+    /// Set when the torrent was added but its labels could not be applied afterwards.
+    @State private var labelFailure: String?
 
     init(incoming: IncomingTorrent? = nil) {
         switch incoming {
@@ -70,17 +74,30 @@ struct AddTorrentView: View {
 
             Spacer()
 
+            if let labelFailure {
+                Text(loc("A torrent hozzáadva, de a címkéket nem sikerült beállítani:") + " " + labelFailure)
+                    .font(.callout).foregroundStyle(.red)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("add.labels.error")
+            }
+
             HStack {
                 Spacer()
-                Button(loc("Mégse")) { dismiss() }
-                    .keyboardShortcut(.cancelAction)
-                Button(loc("Hozzáadás")) {
-                    submit()
+                if labelFailure != nil {
+                    Button(loc("Kész")) { dismiss() }
+                        .keyboardShortcut(.defaultAction)
+                        .accessibilityIdentifier("add.done")
+                } else {
+                    Button(loc("Mégse")) { dismiss() }
+                        .keyboardShortcut(.cancelAction)
+                    Button(loc("Hozzáadás")) {
+                        submit()
+                    }
+                    .keyboardShortcut(.defaultAction)
+                    .disabled((torrentFile == nil && magnet.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                              || !downloadDirIsValid || !model.isConnected)
+                    .accessibilityIdentifier("add.submit")
                 }
-                .keyboardShortcut(.defaultAction)
-                .disabled((torrentFile == nil && magnet.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                          || !downloadDirIsValid || !model.isConnected)
-                .accessibilityIdentifier("add.submit")
             }
         }
         .disabled(isAdding)
@@ -104,22 +121,24 @@ struct AddTorrentView: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(loc("Címkék")).font(.callout).foregroundStyle(.secondary)
             Menu {
-                Button(loc("Nincs címke"), systemImage: selectedLabels.isEmpty ? "checkmark" : "") {
+                Button {
                     selectedLabels.removeAll()
+                } label: {
+                    Label(loc("Nincs címke"), systemImage: selectedLabels.isEmpty ? "checkmark" : "tag")
                 }
-                if !model.labelGroups.isEmpty {
+                if !labelChoices.isEmpty {
                     Divider()
-                    ForEach(model.labelGroups, id: \.value) { entry in
+                    ForEach(labelChoices, id: \.self) { label in
                         Button {
-                            toggleLabel(entry.value)
+                            selectedLabels = TorrentLabels.toggling(label, in: selectedLabels)
                         } label: {
-                            Label(entry.value, systemImage: selectedLabels.contains(entry.value) ? "checkmark" : "tag")
+                            Label(label, systemImage: selectedLabels.contains(label) ? "checkmark" : "tag")
                         }
                     }
                 }
             } label: {
                 HStack {
-                    Text(selectedLabels.isEmpty ? loc("Nincs címke") : selectedLabels.sorted().joined(separator: ", "))
+                    Text(selectedLabels.isEmpty ? loc("Nincs címke") : selectedLabels.joined(separator: ", "))
                         .lineLimit(1).truncationMode(.middle)
                     Spacer()
                     Image(systemName: "chevron.down").font(.caption)
@@ -132,21 +151,26 @@ struct AddTorrentView: View {
                 TextField(loc("Új címke"), text: $newLabel)
                     .textFieldStyle(.roundedBorder)
                     .accessibilityIdentifier("add.label.new")
+                    .onSubmit(createLabel)
                 Button(loc("Létrehozás"), action: createLabel)
-                    .disabled(newLabel.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .disabled(TorrentLabels.problem(with: newLabel) != nil)
+                    .accessibilityIdentifier("add.label.create")
+            }
+            if TorrentLabels.problem(with: newLabel) == .containsComma {
+                Text(loc("A címke nem tartalmazhat vesszőt.")).font(.caption).foregroundStyle(.red)
             }
         }
     }
 
-    private func toggleLabel(_ label: String) {
-        if selectedLabels.contains(label) { selectedLabels.remove(label) }
-        else { selectedLabels.insert(label) }
+    private var labelChoices: [String] {
+        TorrentLabels.choices(model.labelGroups.map(\.value), including: createdLabels)
     }
 
     private func createLabel() {
-        let label = newLabel.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !label.isEmpty else { return }
-        selectedLabels.insert(label)
+        guard TorrentLabels.problem(with: newLabel) == nil else { return }
+        let label = TorrentLabels.normalized(newLabel)
+        if !createdLabels.contains(label) { createdLabels.append(label) }
+        selectedLabels = TorrentLabels.adding(label, to: selectedLabels)
         newLabel = ""
     }
 
@@ -267,23 +291,31 @@ struct AddTorrentView: View {
         let value = magnet.trimmingCharacters(in: .whitespacesAndNewlines)
         guard torrentFile != nil || !value.isEmpty else { return }
         let target = resolvedDownloadDir()
+        let labels = model.labelsSupported ? selectedLabels : []
+        // Transmission 4.0+ takes the labels in torrent-add; older daemons need a torrent-set.
+        let inline = !labels.isEmpty && model.torrentAddAcceptsLabels
         isAdding = true
         Task {
             let result: TorrentAddResult?
             if let torrentFile {
-                result = await model.addTorrentFile(torrentFile, paused: paused, downloadDir: target.dir)
+                result = await model.addTorrentFile(torrentFile, paused: paused, downloadDir: target.dir,
+                                                    labels: inline ? labels : nil)
             } else {
-                result = await model.add(filename: value, paused: paused, downloadDir: target.dir)
+                result = await model.add(filename: value, paused: paused, downloadDir: target.dir,
+                                         labels: inline ? labels : nil)
+            }
+            guard let result else { isAdding = false; return }
+            target.record()
+            // Duplicate responses never overwrite the existing torrent's labels.
+            if !inline, !labels.isEmpty, let id = result.added?.id,
+               !(await model.setLabels(labels, ids: .ids([.id(id)]))) {
+                labelFailure = model.actionError ?? ""
+                model.actionError = nil
+                isAdding = false
+                return
             }
             isAdding = false
-            if let result {
-                target.record()
-                // Duplicate responses never overwrite the existing torrent's labels.
-                if let id = result.added?.id, !selectedLabels.isEmpty {
-                    await model.setLabels(selectedLabels.sorted(), ids: .ids([.id(id)]))
-                }
-                dismiss()
-            }
+            dismiss()
         }
     }
 }

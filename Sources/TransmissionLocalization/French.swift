@@ -398,6 +398,8 @@ let frenchStrings: [String: String] = [
     "Címkék": "Étiquettes",
     "Nincs címke": "Aucune étiquette",
     "Létrehozás": "Créer",
+    "A címke nem tartalmazhat vesszőt.": "Une étiquette ne peut pas contenir de virgule.",
+    "A torrent hozzáadva, de a címkéket nem sikerült beállítani:": "Le torrent a été ajouté, mais ses étiquettes n'ont pas pu être définies :",
     "Új címke…": "Nouvelle étiquette…",
     "Összes címke": "Toutes les étiquettes",
     "Új címke": "Nouvelle étiquette",

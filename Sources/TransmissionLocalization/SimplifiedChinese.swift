@@ -360,6 +360,8 @@ let simplifiedChineseStrings: [String: String] = [
     "Címkék": "标签",
     "Nincs címke": "无标签",
     "Létrehozás": "创建",
+    "A címke nem tartalmazhat vesszőt.": "标签不能包含逗号。",
+    "A torrent hozzáadva, de a címkéket nem sikerült beállítani:": "种子已添加，但无法设置其标签：",
     "Új címke…": "新建标签…",
     "Összes címke": "全部标签",
     "Új címke": "新标签",
