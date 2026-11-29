@@ -41,7 +41,7 @@ struct TransmissionRemoteGUIApp: App {
         Settings {
             SettingsView()
                 .environment(model)
-                .frame(width: 520, height: 460)
+                .frame(width: 580, height: 460)
         }
 
         // Menu bar (tray) icon: shows down/up speed in the bar; the popover shows a live
