@@ -1,11 +1,12 @@
 # Language packs
 
-Select **Settings → General → Language → 简体中文** for Simplified Chinese. The
+Select **Settings → General → Language → 简体中文** for Simplified Chinese or
+**Français** for French. The
 choice is saved under the existing `appLanguage` preference and takes effect
 immediately, including native table headers. **System** uses the first supported
 macOS language preference, or English if none is supported. Simplified Chinese
 matches `zh-Hans` / `zh-CN` / `zh-SG`; Traditional Chinese does not silently select
-the Simplified Chinese pack.
+the Simplified Chinese pack. French matches any `fr` region (`fr-FR`, `fr-CA`, …).
 
 ## Structure
 
@@ -16,6 +17,7 @@ the Simplified Chinese pack.
 - `English.swift`: the existing Hungarian → English dictionary.
 - `SimplifiedChinese.swift`: independently written Simplified Chinese strings;
   familiar BitTorrent terminology follows the classic transgui UI where useful.
+- `French.swift`: French strings and statuses.
 - `Localization.swift`: language registration, preference persistence, observable
   runtime switching and common fallback/formatting behavior.
 
@@ -42,7 +44,7 @@ weekday labels use the selected pack's formatting locale.
 
 Run `swift run LocalizationTests` and `swift run KitTests`, and build the app with
 `swift build -c release --product TransmissionRemoteGUI`. The localization runner
-checks every English key for nonempty Chinese coverage, existing English/Hungarian
+checks every English key and static `loc()` call for nonempty Chinese and French coverage, existing English/Hungarian
 values, fallback, system language/script matching, saved-preference compatibility,
 runtime observation, all torrent statuses, verification percentages, weekdays,
 notification strings and tracker diagnostics. It uses isolated UserDefaults,

@@ -47,7 +47,7 @@ classic [transgui](https://github.com/transmission-remote-gui/transgui) (Lazarus
 - **Notification** when a torrent finishes downloading
 - **Menu bar (tray) icon** with ↓/↑ speeds and a live graph; the **Dock icon can be hidden** (app lives in the menu bar only)
 - UI zoom (⌘+ / ⌘− / ⌘0), vertically centered torrent-list text at every zoom level, automatic refresh with configurable interval
-- **Multilingual UI**: English, Hungarian and Simplified Chinese, switchable at runtime (Settings → General); separate, reusable [language packs](docs/localization.md)
+- **Multilingual UI**: English, Hungarian, Simplified Chinese and French, switchable at runtime (Settings → General); separate, reusable [language packs](docs/localization.md)
 - **Update check**: once a day (and from the app menu: *Check for Updates…*) — a new release shows as a small link in the sidebar (no pop-ups), with the `brew upgrade` command for Homebrew installs; *Skip This Version* is remembered
 - **Opt-in, anonymous usage statistics** — off unless you switch it on in Settings → General; see [Privacy](https://github.com/epaxpax/transmission-remote-gui#privacy)
 
@@ -98,7 +98,7 @@ The client targets the **classic** Transmission RPC protocol
 swift build                            # compile
 swift run TransmissionRemoteGUI        # run the app (for development)
 swift run KitTests                     # unit tests (RPC envelope, 409 handshake, model decoding, URL normalization, rule engine)
-swift run LocalizationTests            # language packs, fallback, Chinese coverage, preferences and statuses
+swift run LocalizationTests            # language packs, fallback, Chinese/French coverage, preferences and statuses
 ```
 
 ### Installable `.app` bundle
