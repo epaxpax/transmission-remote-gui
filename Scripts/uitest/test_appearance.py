@@ -22,8 +22,11 @@ def os_scheme():
     return "dark" if r.returncode == 0 and r.stdout.strip().lower() == "dark" else "light"
 
 def main_scheme():
+    """The probe's text (AXValue), or its label (AXDescription) if the value is not exposed."""
     try:
-        return ui.id_value("main.appearance", MAIN)
+        return ui.ax_id("main.appearance", '''set v to value of e
+if v is missing value then set v to description of e
+return v as text''', MAIN)
     except RuntimeError as e:
         return f"error: {e}"
 
