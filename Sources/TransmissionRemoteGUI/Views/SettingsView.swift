@@ -31,7 +31,7 @@ struct SettingsView: View {
 
 // MARK: - General (language)
 
-/// Language picker — switches immediately — plus the
+/// Appearance and language pickers — both switch immediately — plus the
 /// update check and the opt-in usage statistics.
 private struct GeneralSettingsTab: View {
     @Environment(AppModel.self) private var model
@@ -48,6 +48,7 @@ private struct GeneralSettingsTab: View {
                 Text(loc("Sötét")).tag(AppAppearanceMode.dark)
             }
             .pickerStyle(.menu)
+            .accessibilityIdentifier("settings.appearance")
 
             Picker(loc("Nyelv"), selection: $l10n.language) {
                 ForEach(AppLanguage.allCases) { lang in

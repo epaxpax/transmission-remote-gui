@@ -61,6 +61,23 @@ struct ContentView: View {
             handleDrop(providers)
         }
         .task { model.autoConnectIfNeeded() }   // connect to the most recent server at launch
+        .background { AppearanceProbe() }
+    }
+
+    /// UI-test copy only: exposes the window's effective light/dark scheme to Accessibility,
+    /// so `Scripts/uitest/test_appearance.py` can check that the setting really reached it.
+    private struct AppearanceProbe: View {
+        @Environment(\.colorScheme) private var colorScheme
+        private static let enabled = Bundle.main.bundleIdentifier?.hasSuffix(".uitest") == true
+        var body: some View {
+            if Self.enabled {
+                Color.clear
+                    .frame(width: 1, height: 1)
+                    .accessibilityElement()
+                    .accessibilityIdentifier("main.appearance")
+                    .accessibilityValue(colorScheme == .dark ? "dark" : "light")
+            }
+        }
     }
 
     /// Dragged files and links use the same destination confirmation as Finder/browser opens.
