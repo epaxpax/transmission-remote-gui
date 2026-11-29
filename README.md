@@ -48,6 +48,7 @@ classic [transgui](https://github.com/transmission-remote-gui/transgui) (Lazarus
 - **Menu bar (tray) icon** with ↓/↑ speeds and a live graph; the **Dock icon can be hidden** (app lives in the menu bar only)
 - UI zoom (⌘+ / ⌘− / ⌘0), vertically centered torrent-list text at every zoom level, automatic refresh with configurable interval
 - **Multilingual UI**: English, Hungarian, Simplified Chinese and French, switchable at runtime (Settings → General); separate, reusable [language packs](docs/localization.md)
+- **Light, Dark or System appearance** (Settings → General): applies at once to every window, sheet and dialog; System follows macOS, including its automatic light/dark switch
 - **Update check**: once a day (and from the app menu: *Check for Updates…*) — a new release shows as a small link in the sidebar (no pop-ups), with the `brew upgrade` command for Homebrew installs; *Skip This Version* is remembered
 - **Opt-in, anonymous usage statistics** — off unless you switch it on in Settings → General; see [Privacy](https://github.com/epaxpax/transmission-remote-gui#privacy)
 
@@ -149,6 +150,7 @@ python3 Scripts/uitest/test_path_mappings.py   # Show in Finder via path mapping
 python3 Scripts/uitest/test_file_tree.py       # Files tab tree: expand, folder select/priority (local mock server)
 python3 Scripts/uitest/test_updates.py         # update check + opt-in usage ping (local server)
 python3 Scripts/uitest/test_add_download_dir.py # Add dialog: per-torrent download folder, favorites, history
+python3 Scripts/uitest/test_appearance.py     # Light / Dark / System reach the main window, persistence
 bash Scripts/test-add-confirmation.sh          # Offline model regression: opens wait, Cancel never submits, server switches clear queued opens
 python3 Scripts/uitest/test_rules.py "dist/Transmission Remote GUI.app"
 UITEST_DAEMON=tr4 python3 Scripts/uitest/test_rules.py …   # against Transmission 4.x instead of 3.00
