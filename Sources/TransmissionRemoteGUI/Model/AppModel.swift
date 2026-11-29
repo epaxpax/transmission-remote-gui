@@ -708,7 +708,8 @@ final class AppModel {
     }
 
     /// Replace the labels (categories/tags) on the given (or selected) torrents.
-    func setLabels(_ labels: [String], ids: RPCIds? = nil) async {
+    @discardableResult
+    func setLabels(_ labels: [String], ids: RPCIds? = nil) async -> Bool {
         await perform {
             var args = TorrentSetArgs(ids: ids ?? self.selectionIDs)
             args.labels = labels
@@ -719,6 +720,21 @@ final class AppModel {
     /// Whether the connected daemon knows torrent labels (Transmission 3.00+).
     var labelsSupported: Bool {
         TorrentLabelSupport.isSupported(rpcVersion: sessionInfo?.rpcVersion)
+    }
+
+    /// Whether `torrent-add` itself can carry the labels (Transmission 4.0+).
+    var torrentAddAcceptsLabels: Bool {
+        TorrentLabelSupport.addAcceptsLabels(rpcVersion: sessionInfo?.rpcVersion)
+    }
+
+    /// Applies `edit` to the torrent's labels as the model knows them now, so a stale view
+    /// can never write back an outdated list.
+    func editLabels(torrentID: Int, _ edit: ([String]) -> [String]) async {
+        guard let torrent = torrents.first(where: { $0.id == torrentID }) else { return }
+        let current = torrent.labels ?? []
+        let updated = edit(current)
+        guard updated != current else { return }
+        await setLabels(updated, ids: .ids([.id(torrentID)]))
     }
 
     /// The batch property editor's current values for the given torrents.
@@ -749,12 +765,12 @@ final class AppModel {
     }
 
     /// `downloadDir` applies to this torrent only (nil = the daemon's default); returns success.
-    func add(filename: String, paused: Bool = false, downloadDir: String? = nil) async -> TorrentAddResult? {
-        await performResult { try await $0.torrentAdd(filename: filename, paused: paused, downloadDir: downloadDir) }
+    func add(filename: String, paused: Bool = false, downloadDir: String? = nil, labels: [String]? = nil) async -> TorrentAddResult? {
+        await performResult { try await $0.torrentAdd(filename: filename, paused: paused, downloadDir: downloadDir, labels: labels) }
     }
 
-    func add(metainfoBase64: String, paused: Bool = false, downloadDir: String? = nil) async -> TorrentAddResult? {
-        await performResult { try await $0.torrentAdd(metainfoBase64: metainfoBase64, paused: paused, downloadDir: downloadDir) }
+    func add(metainfoBase64: String, paused: Bool = false, downloadDir: String? = nil, labels: [String]? = nil) async -> TorrentAddResult? {
+        await performResult { try await $0.torrentAdd(metainfoBase64: metainfoBase64, paused: paused, downloadDir: downloadDir, labels: labels) }
     }
 
     struct AddTorrentRequest: Identifiable {
@@ -805,12 +821,12 @@ final class AppModel {
 
     /// Adds a `.torrent` file from a URL: security-scoped read + base64 + torrent-add.
     /// Shared path for the Add dialog and drag & drop.
-    func addTorrentFile(_ url: URL, paused: Bool = false, downloadDir: String? = nil) async -> TorrentAddResult? {
+    func addTorrentFile(_ url: URL, paused: Bool = false, downloadDir: String? = nil, labels: [String]? = nil) async -> TorrentAddResult? {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         do {
             let data = try Data(contentsOf: url)
-            return await add(metainfoBase64: data.base64EncodedString(), paused: paused, downloadDir: downloadDir)
+            return await add(metainfoBase64: data.base64EncodedString(), paused: paused, downloadDir: downloadDir, labels: labels)
         } catch {
             actionError = locError(error)
             return nil

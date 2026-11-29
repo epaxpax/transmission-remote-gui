@@ -199,6 +199,41 @@ func testTorrentProperties(_ t: TestHarness) async {
         try t.expect(TorrentLabelSupport.isSupported(rpcVersion: nil), "unknown")
     }
 
+    await t.test("torrent-add carries labels only from RPC 17 (Transmission 4.0)") {
+        try t.expect(!TorrentLabelSupport.addAcceptsLabels(rpcVersion: 16), "3.00 needs torrent-set")
+        try t.expect(TorrentLabelSupport.addAcceptsLabels(rpcVersion: 17), "4.0")
+        try t.expect(!TorrentLabelSupport.addAcceptsLabels(rpcVersion: nil), "unknown falls back")
+    }
+
+    for labels in [nil, ["tv", "hd"]] as [[String]?] {
+        await t.test("torrent-add \(labels == nil ? "omits" : "sends") labels") {
+            MockURLProtocol.reset()
+            MockURLProtocol.handler = { _, _ in
+                (200, [:], Data(#"{"result":"success","arguments":{"torrent-added":{"id":3}}}"#.utf8))
+            }
+            let client = RPCClient(config: ServerConfig(), session: MockURLProtocol.makeSession())
+            let result = try await client.torrentAdd(filename: "magnet:?xt=urn:btih:abc", labels: labels)
+            try t.expectEqual(result.added?.id, 3)
+            let body = try t.unwrap(MockURLProtocol.lastBodies.last)
+            let request = try t.unwrap(JSONSerialization.jsonObject(with: body) as? [String: Any])
+            let args = try t.unwrap(request["arguments"] as? [String: Any])
+            try t.expectEqual(args["labels"] as? [String], labels)
+            try t.expect((args["labels"] != nil) == (labels != nil), "key presence")
+        }
+    }
+
+    await t.test("Single label edits keep existing order and reject commas") {
+        try t.expectEqual(TorrentLabels.toggling("a", in: ["c", "b"]), ["c", "b", "a"])
+        try t.expectEqual(TorrentLabels.toggling("B", in: ["c", "b", "a"]), ["c", "a"])
+        try t.expectEqual(TorrentLabels.adding(" new ", to: ["z"]), ["z", "new"])
+        try t.expectEqual(TorrentLabels.adding("a,b", to: ["z"]), ["z"])
+        try t.expectEqual(TorrentLabels.adding("Z", to: ["z"]), ["z"])
+        try t.expectEqual(TorrentLabels.problem(with: "  "), .empty)
+        try t.expectEqual(TorrentLabels.problem(with: "a,b"), .containsComma)
+        try t.expectEqual(TorrentLabels.problem(with: " ok "), nil)
+        try t.expectEqual(TorrentLabels.choices(["a", "b"], including: ["B", "new"]), ["a", "b", "new"])
+    }
+
     await t.test("Properties is a context-menu command for any selection") {
         try t.expect(TorrentRowMenu.isEnabled(.editProperties, for: [Torrent(id: 1), Torrent(id: 2)]), "multi")
         try t.expect(!TorrentRowMenu.isEnabled(.editProperties, for: []), "no target")

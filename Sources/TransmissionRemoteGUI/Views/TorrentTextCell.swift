@@ -1,4 +1,5 @@
 import AppKit
+import TransmissionKit
 
 /// Virtualized label cell. A plain button opens a checkmark menu, avoiding NSPopUpButton's
 /// duplicated current-value row while keeping text styling consistent across table selection.
@@ -6,7 +7,7 @@ final class LabelPickerCell: NSTableCellView {
     private let button = NSButton(title: "", target: nil, action: nil)
     private var labels: [String] = []
     private var choices: [String] = []
-    private var onChange: ([String]) -> Void = { _ in }
+    private var onEdit: (@escaping ([String]) -> [String]) -> Void = { _ in }
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -21,6 +22,7 @@ final class LabelPickerCell: NSTableCellView {
         button.cell?.lineBreakMode = .byTruncatingTail
         button.target = self
         button.action = #selector(showMenu)
+        button.setAccessibilityIdentifier("list.labels.picker")
         addSubview(button)
         NSLayoutConstraint.activate([
             button.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 4),
@@ -31,10 +33,12 @@ final class LabelPickerCell: NSTableCellView {
 
     required init?(coder: NSCoder) { fatalError("LabelPickerCell is created programmatically") }
 
-    func configure(labels: [String], choices: [String], fontSize: CGFloat, onChange: @escaping ([String]) -> Void) {
+    func configure(labels: [String], choices: [String], fontSize: CGFloat,
+                   onEdit: @escaping (@escaping ([String]) -> [String]) -> Void) {
         self.labels = labels
-        self.choices = Array(Set(choices + labels)).sorted { $0.localizedStandardCompare($1) == .orderedAscending }
-        self.onChange = onChange
+        self.choices = TorrentLabels.choices(choices, including: labels)
+            .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+        self.onEdit = onEdit
         button.font = .systemFont(ofSize: fontSize)
         updateTitle()
     }
@@ -71,31 +75,41 @@ final class LabelPickerCell: NSTableCellView {
 
     @objc private func toggleLabel(_ sender: NSMenuItem) {
         guard let label = sender.representedObject as? String else { return }
-        if labels.contains(label) { labels.removeAll { $0 == label } }
-        else { labels.append(label) }
-        updateTitle()
-        onChange(labels)
+        apply { TorrentLabels.toggling(label, in: $0) }
     }
 
     @objc private func clearLabels() {
-        labels.removeAll()
-        updateTitle()
-        onChange(labels)
+        apply { _ in [] }
     }
 
     @objc private func createLabel() {
         let alert = NSAlert()
         alert.messageText = loc("Új címke")
         let input = NSTextField(frame: NSRect(x: 0, y: 0, width: 240, height: 24))
+        input.setAccessibilityIdentifier("list.label.new")
         alert.accessoryView = input
         alert.addButton(withTitle: loc("Hozzáad"))
         alert.addButton(withTitle: loc("Mégse"))
-        guard alert.runModal() == .alertFirstButtonReturn else { return }
-        let label = input.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !label.isEmpty else { return }
-        if !labels.contains(label) { labels.append(label) }
+        while true {
+            alert.window.initialFirstResponder = input
+            guard alert.runModal() == .alertFirstButtonReturn else { return }
+            switch TorrentLabels.problem(with: input.stringValue) {
+            case .empty: return
+            case .containsComma: alert.informativeText = loc("A címke nem tartalmazhat vesszőt.")
+            case nil:
+                let label = TorrentLabels.normalized(input.stringValue)
+                apply { TorrentLabels.adding(label, to: $0) }
+                return
+            }
+        }
+    }
+
+    /// The edit is shown right away and handed on as a transform, so the model applies it
+    /// to the torrent's current labels rather than to this cell's possibly stale copy.
+    private func apply(_ edit: @escaping ([String]) -> [String]) {
+        labels = edit(labels)
         updateTitle()
-        onChange(labels)
+        onEdit(edit)
     }
 }
 
