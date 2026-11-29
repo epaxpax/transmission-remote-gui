@@ -23,7 +23,9 @@ def check(name, ok, detail=""):
     if not ok:
         failed.append(name)
         try:
-            ui.screenshot(os.path.join(ui.WORK, f"labels-fail-{len(failed)}.png"))
+            diag = os.path.join(os.environ["RUNNER_TEMP"], "diag") if "RUNNER_TEMP" in os.environ else ui.WORK
+            os.makedirs(diag, exist_ok=True)
+            ui.sh("screencapture", "-x", os.path.join(diag, f"labels-fail-{len(failed)}.png"), check=False)
         except Exception:
             pass
 
@@ -59,6 +61,8 @@ def menu_pick(ident, scope, text):
     """Opens the menu behind `ident` with a real click and type-selects `text`."""
     ui.activate()
     x, y = centre(ident, scope)
+    wx, wy, ww, wh = (float(v) for v in ui.ax("get {position, size} of window 1").split(", "))
+    assert wx <= x <= wx + ww and wy <= y <= wy + wh, f"{ident} at {x},{y} is outside the window"
     ui.left_click(x, y)
     time.sleep(0.8)
     keys(text)
@@ -80,6 +84,9 @@ try:
     ui.launch(); ui.assert_isolated(); time.sleep(3)
     ui.activate()
     ui.wait_for(lambda: ui.ax("count windows") != "0", what="the window in AX")
+    # Pin the window to the left edge: the Labels column is the rightmost one, and a real
+    # click has to land on screen.
+    ui.ax("set position of window 1 to {0, 40}")
     ui.ax("set size of window 1 to {1650, 800}"); time.sleep(1)
     ui.wait_for(lambda: ui.ax('get enabled of (first button of toolbar 1 of window 1 whose description is "Add")') == "true",
                 what="connection (Add enabled)")
@@ -147,6 +154,8 @@ try:
     wait_labels("labels-seed", ["beta", "gamma"], "detail: removing the first label keeps the rest")
 
     ui.screenshot(os.path.join(ui.WORK, "labels-final.png"))
+except Exception as e:
+    check("no step errors", False, f"{type(e).__name__}: {e}")
 finally:
     ui.remove_all(); ui.teardown()
 print(f"\n{'all label checks OK' if not failed else str(len(failed)) + ' failed'}")
