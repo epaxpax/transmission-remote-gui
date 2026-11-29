@@ -1,5 +1,15 @@
 /// Hungarian source keys → French UI strings.
 let frenchStrings: [String: String] = [
+    // Watch folder
+    "Figyelt mappa": "Dossier surveillé",
+    "Nincs kiválasztott mappa": "Aucun dossier sélectionné",
+    "Ezt a mappát már egy másik szerver figyeli.": "Ce dossier est déjà surveillé pour un autre serveur.",
+    "Az app futása közben a mappába kerülő .torrent fájlok automatikusan erre a szerverre kerülnek. A szerver az alapértelmezett letöltési mappáját használja.": "Tant que l’app est ouverte, les fichiers .torrent déposés ici sont ajoutés à ce serveur. Le serveur utilise son dossier de téléchargement par défaut.",
+    "Adj meg egy / jellel kezdődő helyi útvonalat.": "Saisissez un chemin local commençant par /.",
+    "A figyelt mappa nem olvasható. Ellenőrizd az útvonalat és a macOS fájlhozzáférési engedélyeit.": "Impossible de lire le dossier surveillé. Vérifiez le chemin et les autorisations d’accès aux fichiers de macOS.",
+    "Nem olvasható a fájl: %@": "Impossible de lire le fichier : %@",
+    "Nem nevezhető át a fájl: %@": "Impossible de renommer le fichier : %@",
+    "A fájl nagyobb a 10 MB-os korlátnál: %@": "Le fichier dépasse la limite de 10 Mo : %@",
     // Tracker editing
     "Eltávolítás": "Supprimer",
     "Tracker hozzáadása": "Ajouter un tracker",
