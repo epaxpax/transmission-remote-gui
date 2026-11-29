@@ -158,6 +158,7 @@ struct AddTorrentView: View {
             }
             if TorrentLabels.problem(with: newLabel) == .containsComma {
                 Text(loc("A címke nem tartalmazhat vesszőt.")).font(.caption).foregroundStyle(.red)
+                    .accessibilityIdentifier("add.label.error")
             }
         }
     }
