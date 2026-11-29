@@ -86,7 +86,7 @@ A kliens a **klasszikus** Transmission RPC protokollra céloz
 
 ## Követelmények
 
-- macOS 14+
+- macOS 14+, Apple Silicon vagy Intel (a kiadás universal binary)
 - Swift 6 toolchain (teljes Xcode **nem** szükséges, a Command Line Tools elég)
 
 ## Build / futtatás / teszt
