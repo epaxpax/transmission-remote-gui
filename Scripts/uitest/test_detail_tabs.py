@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Keep the selected detail tab while switching torrents and awaiting delayed metadata.
 
+The inspector collapses while nothing is selected (not on a momentary deselect) and keeps
+its tab when it comes back.
+
 A loopback mock delays detail reads so the Files empty/loading/content transition is
 observable. Tracker editors must reset their target without replacing the selected tab.
 """
@@ -16,7 +19,8 @@ import trgui_uitest as ui
 
 APP = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ui.ROOT, "dist", "Transmission Remote GUI.app")
 T = "table 1 of scroll area 1 of group 1 of splitter group 1 of group 2 of splitter group 1 of group 1 of window 1"
-TG = "tab group 1 of group 2 of splitter group 1 of group 2 of splitter group 1 of group 1 of window 1"
+PANE = "group 2 of splitter group 1 of group 2 of splitter group 1 of group 1 of window 1"
+TG = f"tab group 1 of {PANE}"
 URL = "https://shared.tabs.invalid/announce"
 failed = []
 
@@ -101,6 +105,12 @@ def check(name, ok, detail=""):
         failed.append(name)
 
 
+def pane_visible():
+    return ui.ax(f"exists {PANE}") == "true"
+
+def tab_selected(name):
+    return ui.ax(f'value of (first radio button of {TG} whose description is "{name}")') == "1"
+
 def choose_tab(name):
     ui.activate()
     ui.click(f'(first radio button of {TG} whose description is "{name}")')
@@ -181,12 +191,36 @@ try:
     ui.wait_for(lambda: ui.id_enabled("trackers.remove"), what="selected tracker")
     switch_and_sample("Trackers", 2)
     check("switching torrents clears the previous tracker selection", not ui.id_enabled("trackers.remove"))
+    # A selection that vanishes only for a moment (refresh, filter) must not collapse the pane.
+    blink = ui.ax(f"""set selected of row 1 of {T} to false
+set selected of row 2 of {T} to false
+set present to exists {PANE}
+set selected of row 1 of {T} to true
+return present""")
+    check("a momentary empty selection keeps the inspector in place", blink == "true", blink)
+    ui.wait_for(lambda: ui.id_exists("trackers.add"), what="tracker tab after the momentary deselect")
     ui.ax(f"set selected of row 1 of {T} to false\nset selected of row 2 of {T} to false")
-    time.sleep(0.2)
+    ui.wait_for(lambda: not pane_visible(), what="inspector hidden without a selection")
+    check("inspector hides with an empty selection", not ui.id_exists("detail.placeholder"))
+    check("the list keeps its rows while the inspector is hidden", ui.ax(f"count rows of {T}") == "3")
     ui.ax(f"set selected of row 1 of {T} to true")
     ui.wait_for(lambda: ui.id_exists("trackers.add"), what="restored tracker tab")
-    check("Tracker tab survives an empty selection", ui.ax(
-        f'value of (first radio button of {TG} whose description is "Trackers")') == "1")
+    check("inspector reappears on selection", pane_visible())
+    check("Tracker tab survives an empty selection", tab_selected("Trackers"))
+    # Details with nothing selected opens the pane with its placeholder instead of doing nothing.
+    ui.ax(f"set selected of row 1 of {T} to false")
+    ui.wait_for(lambda: not pane_visible(), what="inspector hidden again")
+    ui.click_toolbar("Details")
+    ui.wait_for(lambda: ui.id_exists("detail.placeholder"), what="placeholder after Details without a selection")
+    check("Details without a selection shows the empty inspector", pane_visible())
+    ui.click_toolbar("Details")
+    ui.wait_for(lambda: not pane_visible(), what="inspector closed by Details")
+    ui.ax(f"set selected of row 1 of {T} to true")
+    time.sleep(1)
+    check("a closed inspector stays closed on selection", not pane_visible())
+    ui.click_toolbar("Details")
+    ui.wait_for(lambda: ui.id_exists("trackers.add"), what="reopened tracker tab")
+    check("Tracker tab survives closing the inspector", tab_selected("Trackers"))
     choose_tab("Files")
     ui.wait_for(lambda: ui.id_exists("files.row.file-1.bin"), what="initial file snapshot")
     hold_details.set()
