@@ -41,6 +41,7 @@ tiszta lapról írt macOS-újragondolása.
 - **Menüsor (tray) ikon** le/fel sebességgel és élő grafikonnal; a **Dock-ikon elrejthető** (csak a menüsorban él)
 - UI-nagyítás (⌘+ / ⌘− / ⌘0), függőlegesen középre igazított torrentlista-szöveg minden nagyításnál, automatikus, állítható időközű frissítés
 - **Többnyelvű felület**: angol, magyar, egyszerűsített kínai és francia, futásidőben váltható (Beállítások → Általános); különálló, újrahasznosítható [nyelvi csomagok](docs/localization.md)
+- **Világos, sötét vagy rendszer szerinti megjelenés** (Beállítások → Általános): azonnal érvényes minden ablakra, lapra és párbeszédablakra; a „Rendszer” a macOS-t követi, az automatikus világos/sötét váltással együtt
 - **Frissítés-ellenőrzés**: naponta egyszer (és az app menüjéből: *Frissítések keresése…*) — az új kiadás csak egy kis link az oldalsávban (nincs felugró ablak), Homebrew-os telepítésnél a `brew upgrade` paranccsal; a *Kihagyom ezt a verziót* megmarad
 - **Bekapcsolható, névtelen használati statisztika** — csak ha bekapcsolod a Beállítások → Általános fülön; lásd [Adatvédelem](https://github.com/epaxpax/transmission-remote-gui/blob/main/README.hu.md#adatvédelem)
 
@@ -144,6 +145,7 @@ python3 Scripts/uitest/test_file_tree.py       # Fájlok fül fája: kibontás, 
 python3 Scripts/uitest/test_updates.py         # frissítés-ellenőrzés + opt-in statisztika (helyi szerverrel)
 python3 Scripts/uitest/test_add_download_dir.py # hozzáadás ablak: torrentenkénti letöltési mappa, kedvencek, előzmények
 python3 Scripts/uitest/test_labels.py          # címkeválasztók: hozzáadás ablak, lista oszlop, részletek panel
+python3 Scripts/uitest/test_appearance.py     # világos / sötét / rendszer a főablakon, megmaradás
 python3 Scripts/uitest/test_rules.py "dist/Transmission Remote GUI.app"
 UITEST_DAEMON=tr4 python3 Scripts/uitest/test_rules.py …   # 3.00 helyett Transmission 4.x ellen
 ```
