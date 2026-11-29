@@ -70,12 +70,16 @@ struct ContentView: View {
         @Environment(\.colorScheme) private var colorScheme
         private static let enabled = Bundle.main.bundleIdentifier?.hasSuffix(".uitest") == true
         var body: some View {
+            // A static text, because AX reports its string as AXValue; an `accessibilityValue`
+            // on a plain group never reaches System Events' `value` (it reads missing value).
             if Self.enabled {
-                Color.clear
+                let scheme = colorScheme == .dark ? "dark" : "light"
+                Text(scheme)
+                    .foregroundStyle(.clear)
                     .frame(width: 1, height: 1)
-                    .accessibilityElement()
+                    .clipped()
                     .accessibilityIdentifier("main.appearance")
-                    .accessibilityValue(colorScheme == .dark ? "dark" : "light")
+                    .accessibilityLabel(scheme)
             }
         }
     }
