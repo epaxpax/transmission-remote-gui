@@ -11,7 +11,7 @@
 - Platform: macOS 14 (Sonoma) or later, Apple Silicon and Intel
 - Price: Free (no paid tier, no subscription)
 - License: MIT (open source)
-- Built with: SwiftUI (native macOS); UI in English, Hungarian and Simplified Chinese
+- Built with: SwiftUI (native macOS); UI in English, Hungarian, Simplified Chinese and French
 - Category: BitTorrent remote-control client / Transmission RPC front-end
 - Alternative to: transgui / transmission-remote-gui (classic cross-platform Lazarus app)
 - Requires: a running Transmission daemon with RPC enabled (NAS, seedbox, Raspberry Pi, home server)
