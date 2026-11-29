@@ -10,7 +10,24 @@ struct ContentView: View {
     @State private var removeConfirm = false
     /// Whether the Details inspector is visible. Hidden by default; toggled via ⌘I / toolbar button. Persistent.
     @AppStorage("showInspector") private var showInspector = false
-    @AppStorage("inspectorWidth") private var inspectorWidth = 340.0
+    /// Debounced "something is selected": a refresh or filter that drops the selection for a
+    /// moment must not collapse and re-open the pane (the list columns would jump).
+    @State private var hasSelection = false
+    /// ⌘I with nothing selected shows the pane with its placeholder until something is selected.
+    @State private var showsEmptyInspector = false
+
+    private static let inspectorWidthKey = "inspectorWidth"
+    private static let defaultInspectorWidth = 400.0
+
+    private var inspectorVisible: Bool {
+        showInspector && (hasSelection || showsEmptyInspector)
+    }
+
+    /// Read without observing, so saving during a divider drag does not re-render the split view.
+    private var inspectorWidth: CGFloat {
+        let stored = UserDefaults.standard.double(forKey: Self.inspectorWidthKey)
+        return CGFloat(stored >= 340 ? stored : Self.defaultInspectorWidth)
+    }
 
     var body: some View {
         @Bindable var model = model
@@ -25,19 +42,22 @@ struct ContentView: View {
                 TorrentListView()
                     .frame(minWidth: 420)
                     .searchable(text: $model.searchText, placement: .toolbar, prompt: loc("Keresés"))
-                if showInspector && !model.selection.isEmpty {
+                if inspectorVisible {
                     TorrentDetailView()
-                        .frame(minWidth: 340, idealWidth: CGFloat(inspectorWidth), maxWidth: 460)
-                        .background {
-                            GeometryReader { geometry in
-                                Color.clear.preference(key: InspectorPanelWidthKey.self, value: geometry.size.width)
-                            }
-                        }
+                        .frame(minWidth: 340, idealWidth: inspectorWidth, maxWidth: .infinity)
+                        .background(SplitDividerDragObserver { width in
+                            UserDefaults.standard.set(Double(width), forKey: Self.inspectorWidthKey)
+                        })
                 }
             }
-            .onPreferenceChange(InspectorPanelWidthKey.self) { width in
-                guard width >= 340, width <= 460, abs(Double(width) - inspectorWidth) > 1 else { return }
-                inspectorWidth = Double(width)
+            .task(id: model.selection.isEmpty) {
+                if model.selection.isEmpty {
+                    try? await Task.sleep(for: .milliseconds(300))
+                    if !Task.isCancelled { hasSelection = false }
+                } else {
+                    hasSelection = true
+                    showsEmptyInspector = false
+                }
             }
         }
         .toolbar { toolbarContent }
@@ -91,6 +111,18 @@ struct ContentView: View {
                     .accessibilityIdentifier("main.appearance")
                     .accessibilityLabel(scheme)
             }
+        }
+    }
+
+    /// Toggles what is on screen: if the pane is hidden only because nothing is selected,
+    /// ⌘I shows it (with its placeholder) instead of silently switching the preference off.
+    private func toggleInspector() {
+        if inspectorVisible {
+            showInspector = false
+            showsEmptyInspector = false
+        } else {
+            showInspector = true
+            showsEmptyInspector = !hasSelection
         }
     }
 
@@ -226,7 +258,7 @@ struct ContentView: View {
         // Opens/closes the Details inspector (right-hand panel).
         ToolbarItem {
             Button {
-                showInspector.toggle()
+                toggleInspector()
             } label: {
                 Label(loc("Részletek"), systemImage: "sidebar.right")
             }
@@ -236,12 +268,45 @@ struct ContentView: View {
     }
 }
 
-private struct InspectorPanelWidthKey: PreferenceKey {
-    static let defaultValue: CGFloat = 0
+/// Reports the pane width only when the user drags the split divider: NSSplitView adds
+/// `NSSplitViewDividerIndex` to the resize notification just for divider drags, so window
+/// resizes and the pane appearing or disappearing are not saved.
+private struct SplitDividerDragObserver: NSViewRepresentable {
+    let onDrag: (CGFloat) -> Void
 
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
-        let next = nextValue()
-        if next > 0 { value = next }
+    func makeNSView(context: Context) -> ProbeView { ProbeView() }
+
+    func updateNSView(_ view: ProbeView, context: Context) { view.onDrag = onDrag }
+
+    final class ProbeView: NSView {
+        var onDrag: ((CGFloat) -> Void)?
+        private var observer: NSObjectProtocol?
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            if let observer { NotificationCenter.default.removeObserver(observer) }
+            observer = nil
+            guard window != nil, let split = enclosingSplitView() else { return }
+            observer = NotificationCenter.default.addObserver(
+                forName: NSSplitView.didResizeSubviewsNotification, object: split, queue: .main
+            ) { [weak self] note in
+                guard note.userInfo?["NSSplitViewDividerIndex"] != nil else { return }
+                MainActor.assumeIsolated {
+                    guard let self, let pane = split.arrangedSubviews.first(where: { self.isDescendant(of: $0) })
+                    else { return }
+                    self.onDrag?(pane.frame.width)
+                }
+            }
+        }
+
+        private func enclosingSplitView() -> NSSplitView? {
+            var view = superview
+            while let current = view {
+                if let split = current as? NSSplitView { return split }
+                view = current.superview
+            }
+            return nil
+        }
     }
 }
 
