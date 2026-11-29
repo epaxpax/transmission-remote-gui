@@ -20,12 +20,13 @@ classic [transgui](https://github.com/transmission-remote-gui/transgui) (Lazarus
 ## Features
 
 - Torrent list with columns (name, status, progress, size, ↓/↑ rate, ETA, ratio, peers, added, **last activity**) and fast native sorting
-- **Customizable columns**: right-click the list header to show/hide columns — extra ones: completed on, remaining, downloaded, uploaded, download folder, **seeds / leechers** (connected, and the swarm size the trackers report — e.g. `3 (120)`), tracker, labels; order, widths and visibility are remembered, *Default Columns* resets them
+- **Customizable columns**: right-click the list header to show/hide columns — extra ones: completed on, remaining, downloaded, uploaded, download folder, **seeds / leechers** (connected, and the swarm size the trackers report — e.g. `3 (120)`), tracker, labels (click to tick / untick or create labels right in the list); order, widths and visibility are remembered, *Default Columns* resets them
 - Sidebar filters with counts (All / Downloading / Done / Active / Inactive / Stopped / Error), plus **tracker**, **download folder** and **label (category)** filters with counts — they combine with each other and the status filter; each section's **All …** row (or clicking the selected row again) clears just that filter. The list scrolls above a separate status footer, so long tracker lists cannot overlap the connection status or speed graph.
 - Search within the list
 - **Download queue reordering**: right-click selected torrents → *Move to Top / Move Up / Move Down / Move to Bottom*. The optional **Queue Position** column (hidden by default) shows 1-based positions and sorts numerically; sorting the table alone never changes the daemon's queue.
 - Add torrents via **magnet link / URL**, **`.torrent` file**, or **drag & drop** onto the window
 - **Choose the download folder** in the Add dialog — a daemon-side path for that torrent only (defaults to the daemon's download folder, which stays unchanged), with per-server **favorite** and **recently used** folders
+- **Pick labels when adding** a torrent: tick existing ones or create new ones (Transmission 3.00+; 4.x gets them in the add request itself)
 - **Open With / double-click** a `.torrent` in Finder, click a **magnet link**, or drop a torrent onto the window — asks where to save before adding to the current server (queued until connected if the app was closed). The Add dialog offers the remote folders from your server's path mappings, and Cancel submits nothing. Choosing a `.torrent` file in the dialog also waits for Add.
 - Start / stop / remove (optionally along with data), **verify**, and **reannounce** — from the toolbar or the row's **right-click context menu**
 - **Right-click context menu** on torrent rows, which also offers **move** (`torrent-set-location`, with an optional "move the files" switch), **rename** (`torrent-rename-path`), and copy name / hash. A click inside a multi-selection acts on the whole selection, like Finder.
@@ -34,7 +35,7 @@ classic [transgui](https://github.com/transmission-remote-gui/transgui) (Lazarus
   - Peers with **country flags** (bundled, offline country data — see [Peers](#peers)); every Peers / Trackers column is **sortable**, addresses in numeric order
   - Add or remove a tracker for a single torrent using the + / − buttons below the Trackers table; removal asks for confirmation. Existing URLs and tracker tiers are preserved, with support for Transmission 3.00 and 4.x.
   - **Files as a folder tree**: expand/collapse folders with aggregated size and progress; a folder's checkbox (mixed when partly selected) and priority apply to every file inside in one call; **Show in Finder** for a single file or folder when a path mapping applies
-  - **Per-torrent speed limit**; **labels/categories** editing
+  - **Per-torrent speed limit**; **labels/categories** editing: a checkmark menu of known labels, plus add / remove — existing labels keep their order, and a label with a comma is refused (Transmission does not allow it)
 - **Torrent rules** — per-tracker, per-label or per-name rules that set seed ratio, idle limit, speed limits and labels, or stop the torrent. First match wins, each torrent is classified once (manual changes are never overwritten), and every change is shown in a **dry run** first. Ratio/idle limits are enforced by the daemon, so they keep working while the app is closed. [Screenshots ↓](#torrent-rules)
 - **RSS auto-downloader** — watched feeds + title-match rules (substring or `/regex/`) → automatic torrent add, with dedup
 - **Watch folder** — In Settings → Servers → Edit → Watch Folder, choose one local folder per server. While the app is running, it submits unprocessed `.torrent` files in that folder to that server using its default download directory and renames files to `.torrent.added` once the server confirms receipt. Files the daemon rejects as corrupt are renamed to `.torrent.invalid`. Files larger than 10 MB are skipped, and the Watch Folder tab shows filesystem problems.
@@ -153,6 +154,7 @@ python3 Scripts/uitest/test_path_mappings.py   # Show in Finder via path mapping
 python3 Scripts/uitest/test_file_tree.py       # Files tab tree: expand, folder select/priority (local mock server)
 python3 Scripts/uitest/test_updates.py         # update check + opt-in usage ping (local server)
 python3 Scripts/uitest/test_add_download_dir.py # Add dialog: per-torrent download folder, favorites, history
+python3 Scripts/uitest/test_labels.py          # label pickers: Add dialog, list column, detail pane
 bash Scripts/test-add-confirmation.sh          # Offline model regression: opens wait, Cancel never submits, server switches clear queued opens
 python3 Scripts/uitest/test_rules.py "dist/Transmission Remote GUI.app"
 UITEST_DAEMON=tr4 python3 Scripts/uitest/test_rules.py …   # against Transmission 4.x instead of 3.00
