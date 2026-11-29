@@ -26,6 +26,7 @@ let frenchStrings: [String: String] = [
     "Szerkesztés": "Modifier",
     "Csatlakozás": "Se connecter",
     "Mégse": "Annuler",
+    "Titkosítatlan kapcsolat: a jelszó olvashatóan megy át a hálózaton.": "Connexion non chiffrée : le mot de passe circule en clair sur le réseau.",
     "Mentés": "Enregistrer",
     "Részletek": "Détails",
     "Keresés": "Rechercher",
