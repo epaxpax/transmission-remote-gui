@@ -3,13 +3,14 @@ name: CodeQL
 on:
   push:
     branches: [main]
-  pull_request:
-    branches: [main]
-    # The Swift analysis takes ~12 min on a macOS runner; skip it when no Swift code changed
-    # (docs, README, website, CI). main and the weekly run still analyze everything.
-    paths: ["Sources/**", "Package.swift", "Package.resolved"]
+    paths: ["Sources/**", "Package.swift", "Package.resolved", ".github/workflows/codeql.yml"]
   schedule:
-    - cron: "27 4 * * 1"   # weekly, Monday 04:27 UTC
+    - cron: "27 4 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   analyze:

@@ -10,8 +10,50 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: uitest-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Relevant files changed
+        id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+          PATTERN: '^(Sources/|Tests/|Package\.swift$|Package\.resolved$|Scripts/build-app\.sh$|Scripts/make-icon\.swift$|Scripts/geoip\.py$|Scripts/uitest/|\.github/workflows/uitest\.yml$)'
+        run: |
+          if [ "$EVENT" = pull_request ]; then
+            range="$BASE_SHA...$HEAD_SHA"
+          elif [ "$EVENT" = push ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            range="$BEFORE..$AFTER"
+          else
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          files=$(git diff --name-only "$range")
+          echo "$files"
+          if echo "$files" | grep -qE "$PATTERN"; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "code=false" >> "$GITHUB_OUTPUT"
+          fi
+
   uitest:
+    needs: changes
+    if: ${{ !cancelled() }}
     strategy:
       fail-fast: false
       matrix:
@@ -19,29 +61,36 @@ jobs:
           - daemon: tr4
           - daemon: tr3
     # Apple-silicon only: on the Intel image the app aborts in Metal (paravirtual GPU).
-    runs-on: macos-26
+    runs-on: ${{ (needs.changes.result != 'success' || needs.changes.outputs.code == 'true') && 'macos-26' || 'ubuntu-latest' }}
     timeout-minutes: 40
     env:
+      RUN: ${{ needs.changes.result != 'success' || needs.changes.outputs.code == 'true' }}
       UITEST_DAEMON: ${{ matrix.daemon }}
       # Rule-list drag/reorder and Ctrl+click → Move are timing-sensitive on the hosted runner;
       # they still run (later cases build on them) and are covered by the local pre-release run.
       UITEST_TOLERATE: "13.,13b.,15b."
     steps:
+      - name: No relevant changes
+        if: env.RUN != 'true'
+        run: echo "No app, test or uitest workflow changes, UI suites skipped."
+
       - uses: actions/checkout@v7
+        if: env.RUN == 'true'
 
       - name: Swift 6 toolchain (latest Xcode 26)
+        if: env.RUN == 'true'
         run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
 
       - name: Transmission 3.00 (cached source build)
-        if: matrix.daemon == 'tr3'
+        if: env.RUN == 'true' && matrix.daemon == 'tr3'
         id: tr3cache
-        uses: actions/cache@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: ~/tr300
           key: transmission-3.00-${{ runner.os }}-${{ runner.arch }}-v2
 
       - name: Build Transmission 3.00 daemon
-        if: matrix.daemon == 'tr3' && steps.tr3cache.outputs.cache-hit != 'true'
+        if: env.RUN == 'true' && matrix.daemon == 'tr3' && steps.tr3cache.outputs.cache-hit != 'true'
         env:
           CMAKE_POLICY_VERSION_MINIMUM: "3.5"   # 3.00's bundled third-party CMake files predate CMake 4
         run: |
@@ -54,7 +103,15 @@ jobs:
           cmake --build tr-build -j4 --target transmission-daemon
           mkdir -p ~/tr300/bin && cp tr-build/daemon/transmission-daemon ~/tr300/bin/
 
+      - name: Save Transmission 3.00 build
+        if: env.RUN == 'true' && matrix.daemon == 'tr3' && steps.tr3cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/tr300
+          key: ${{ steps.tr3cache.outputs.cache-primary-key }}
+
       - name: Test daemon
+        if: env.RUN == 'true'
         run: |
           if [ "$UITEST_DAEMON" = tr3 ]; then BIN=~/tr300/bin/transmission-daemon; PORT=9099
           else brew install transmission-cli >/dev/null; BIN=transmission-daemon; PORT=9098; fi
@@ -73,15 +130,18 @@ jobs:
           cat "$D/"*.log; exit 1
 
       - name: Build app
+        if: env.RUN == 'true'
         run: ./Scripts/build-app.sh
 
       - name: UI-test helper + Accessibility grant
+        if: env.RUN == 'true'
         run: |
           bash Scripts/uitest/helper/build-helper.sh
           bash Scripts/uitest/ci-grant-tcc.sh
           python3 -c 'import sys; sys.path.insert(0,"Scripts/uitest"); import trgui_uitest as ui, os; os.makedirs(ui.WORK, exist_ok=True); print("AX enabled:", ui.ax_enabled())'
 
       - name: Screen — 1080p
+        if: env.RUN == 'true'
         run: |
           brew install displayplacer coreutils >/dev/null   # coreutils: `timeout` for the suites
           id=$(displayplacer list | awk '/Persistent screen id/{print $4; exit}')
@@ -89,6 +149,7 @@ jobs:
           system_profiler SPDisplaysDataType | grep -E 'Resolution' || true
 
       - name: UI suites
+        if: env.RUN == 'true'
         run: |
           fail=()
           mkdir -p "$RUNNER_TEMP/diag"
@@ -103,7 +164,7 @@ jobs:
           [ ${#fail[@]} -eq 0 ] || { echo "::error::failed suites: ${fail[*]}"; exit 1; }
 
       - name: Diagnostics on failure
-        if: failure()
+        if: failure() && env.RUN == 'true'
         run: |
           mkdir -p "$RUNNER_TEMP/diag"
           screencapture -x "$RUNNER_TEMP/diag/screen.png" || true
@@ -113,7 +174,7 @@ jobs:
           log show --last 10m --style compact --predicate 'process == "TRGUIUITest"' > "$RUNNER_TEMP/diag/app.log" 2>&1 || true
 
       - uses: actions/upload-artifact@v7
-        if: failure()
+        if: failure() && env.RUN == 'true'
         with:
           name: uitest-${{ matrix.daemon }}
           path: ${{ runner.temp }}/diag
