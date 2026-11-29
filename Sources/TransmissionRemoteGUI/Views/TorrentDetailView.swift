@@ -1,10 +1,6 @@
 import SwiftUI
 import TransmissionKit
 
-enum DetailTab {
-    case general, files, peers, trackers
-}
-
 struct TorrentDetailView: View {
     @Environment(AppModel.self) private var model
 
