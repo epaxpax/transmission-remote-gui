@@ -61,6 +61,8 @@ final class AppModel {
     /// Optional download-folder filter (a `SidebarGroups.folderKey`). nil = no folder filter.
     var folderFilter: String? { didSet { recomputeDisplayed() } }
     var selection: Set<Int> = []
+    /// Lives here, not in the inspector, so it survives the pane hiding on an empty selection.
+    var detailTab: DetailTab = .general
 
     /// Last failed action's message, shown as an alert and cleared when dismissed.
     /// Separate from `connection`, which describes the link to the server.

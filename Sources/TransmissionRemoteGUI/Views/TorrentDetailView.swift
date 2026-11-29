@@ -1,21 +1,21 @@
 import SwiftUI
 import TransmissionKit
 
+enum DetailTab {
+    case general, files, peers, trackers
+}
+
 struct TorrentDetailView: View {
     @Environment(AppModel.self) private var model
-    @State private var selectedTab: DetailTab = .general
-
-    private enum DetailTab {
-        case general, files, peers, trackers
-    }
 
     var body: some View {
+        @Bindable var model = model
         Group {
             if let selected = model.singleSelectedTorrent {
                 // The detail fetch may still belong to the previous selection: only use it
                 // when it is for this torrent, otherwise show the list row until it arrives.
                 let torrent = model.detailTorrent.flatMap { $0.id == selected.id ? $0 : nil } ?? selected
-                TabView(selection: $selectedTab) {
+                TabView(selection: $model.detailTab) {
                     GeneralTab(torrent: torrent)
                         .tabItem { Label(loc("Általános"), systemImage: "info.circle") }
                         .tag(DetailTab.general)
@@ -39,6 +39,7 @@ struct TorrentDetailView: View {
                     Image(systemName: "sidebar.right").font(.system(size: 32)).foregroundStyle(.secondary)
                     Text(model.selection.count > 1 ? loc("Több torrent kijelölve") : loc("Nincs kijelölt torrent"))
                         .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("detail.placeholder")
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
