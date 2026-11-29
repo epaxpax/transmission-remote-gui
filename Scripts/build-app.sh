@@ -80,6 +80,11 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <dict>
         <key>NSAllowsArbitraryLoads</key>
         <true/>
+        <key>NSExceptionDomains</key>
+        <dict>
+            <key>api.github.com</key><dict/>
+            <key>trgui.goatcounter.com</key><dict/>
+        </dict>
     </dict>
     <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
     <!-- .torrent files: offered in Finder "Open With" (Alternate: we do not take over the default). -->
