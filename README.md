@@ -96,7 +96,7 @@ The client targets the **classic** Transmission RPC protocol
 
 ## Requirements
 
-- macOS 14+
+- macOS 14+, Apple Silicon or Intel (the release is a universal binary)
 - Swift 6 toolchain (full Xcode **not** required — Command Line Tools are enough)
 
 ## Build / run / test

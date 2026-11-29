@@ -29,9 +29,25 @@ MAKE_DMG=0
 DIST="$ROOT/dist"
 APP="$DIST/$APP_NAME.app"
 
-echo "==> Release build ($PRODUCT)…"
-swift build -c release --product "$PRODUCT"
-BIN="$ROOT/.build/release/$PRODUCT"
+# ARCHS="arm64 x86_64" builds a universal binary (release CI); default: host architecture only.
+ARCHS="${ARCHS:-}"
+if [ -z "$ARCHS" ]; then
+    echo "==> Release build ($PRODUCT)…"
+    swift build -c release --product "$PRODUCT"
+    BIN="$ROOT/.build/release/$PRODUCT"
+else
+    SLICES=()
+    for ARCH in $ARCHS; do
+        echo "==> Release build ($PRODUCT, $ARCH)…"
+        swift build -c release --arch "$ARCH" --product "$PRODUCT"
+        mkdir -p "$ROOT/.build/universal"
+        cp "$(swift build -c release --arch "$ARCH" --show-bin-path)/$PRODUCT" "$ROOT/.build/universal/$PRODUCT-$ARCH"
+        SLICES+=("$ROOT/.build/universal/$PRODUCT-$ARCH")
+    done
+    BIN="$ROOT/.build/universal/$PRODUCT"
+    lipo -create "${SLICES[@]}" -output "$BIN"
+    lipo -info "$BIN"
+fi
 [ -x "$BIN" ] || { echo "ERROR: binary not found: $BIN" >&2; exit 1; }
 
 echo "==> Bundle skeleton…"

@@ -92,7 +92,7 @@ App 会与配置的 Transmission 服务端通信；只有在获得你的同意�
 
 ## 环境要求
 
-- macOS 14+
+- macOS 14+，支持 Apple Silicon 和 Intel（发布版为通用二进制）
 - 自行编译时需要 Swift 6 工具链（**不需要**完整 Xcode，Command Line Tools 即可）
 
 ## 构建／运行／测试
