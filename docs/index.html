@@ -157,6 +157,9 @@
   .install pre{ overflow-x:auto; margin:8px 0 0; }
   .faq h3{ margin-top:22px; }
   .faq p{ margin:4px 0 0; color:var(--muted); }
+  a.more{ display:block; text-decoration:none; color:inherit; transition:border-color .15s; }
+  a.more:hover{ border-color:var(--accent); }
+  a.more h3{ color:var(--accent); }
   footer{ text-align:center; color:var(--muted); padding:48px 20px 64px; border-top:1px solid var(--line); margin-top:64px; font-size:.9rem; }
   a{ color:var(--accent); }
 </style>
@@ -290,11 +293,17 @@
     <h3>What macOS version do I need?</h3>
     <p>macOS 14 (Sonoma) or later, on both Apple Silicon and Intel Macs. Sequential streaming additionally needs a Transmission 4.1+ daemon.</p>
   </div>
+
+  <h2 id="more-apps">More apps by the same author</h2>
+  <div class="grid">
+    <a class="feat more" href="https://epaxpax.github.io/gdesk/"><h3>📅 GDesk</h3><p>Google Workspace as a native macOS app — Calendar, Gmail, Chat, Meet and Drive in one window, a menu-bar meeting countdown, native notifications and a floating mini call panel. Free &amp; open source.</p></a>
+  </div>
 </main>
 
 <footer>
   <a href="https://github.com/epaxpax/transmission-remote-gui">github.com/epaxpax/transmission-remote-gui</a> · MIT License ·
-  a clean-room reimagining of the classic <a href="https://github.com/transmission-remote-gui/transgui">transgui</a>
+  a clean-room reimagining of the classic <a href="https://github.com/transmission-remote-gui/transgui">transgui</a> ·
+  also by the author: <a href="https://epaxpax.github.io/gdesk/">GDesk</a>
 </footer>
 
 <!-- GoatCounter: privacy-friendly analytics (no cookies, no personal data). Dashboard: https://trgui.goatcounter.com -->
