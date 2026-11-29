@@ -3,11 +3,6 @@ import AppKit
 import Observation
 import TransmissionKit
 
-enum AppAppearanceMode: String, CaseIterable, Identifiable {
-    case system, light, dark
-    var id: Self { self }
-}
-
 @MainActor
 @Observable
 final class AppModel {
@@ -57,10 +52,14 @@ final class AppModel {
     private(set) var freeSpace: Int?
 
     // UI state
-    var appearanceMode: AppAppearanceMode = .system {
-        didSet { UserDefaults.standard.set(appearanceMode.rawValue, forKey: Self.appearanceModeKey) }
+    /// Light / Dark / System. Applied app-wide through `NSApp.appearance`, so every window,
+    /// sheet, alert, open panel and popover follows it, and System tracks live macOS changes.
+    var appearanceMode: AppAppearanceMode = AppAppearanceMode.load() {
+        didSet {
+            appearanceMode.save()
+            applyAppearance()
+        }
     }
-    private static let appearanceModeKey = "appearanceMode"
     var filter: TorrentFilter = .all { didSet { recomputeDisplayed() } }
     var searchText: String = "" { didSet { recomputeDisplayed() } }
     /// Optional label (category) filter, chosen in the sidebar. nil = no label filter.
@@ -173,11 +172,13 @@ final class AppModel {
         return stripped.isEmpty ? loc("ismeretlen") : stripped
     }
 
+    /// `NSApp.appearance = nil` hands the choice back to macOS. `preferredColorScheme(nil)`
+    /// would not: once a scheme was forced, SwiftUI keeps it on the window.
+    func applyAppearance() {
+        NSApp.appearance = appearanceMode.appearanceName.flatMap { NSAppearance(named: NSAppearance.Name($0)) }
+    }
+
     init() {
-        if let raw = UserDefaults.standard.string(forKey: Self.appearanceModeKey),
-           let saved = AppAppearanceMode(rawValue: raw) {
-            self.appearanceMode = saved
-        }
         if let saved = UserDefaults.standard.object(forKey: Self.uiScaleKey) as? Double {
             self.uiScale = Self.scaleRange.clamped(saved)
         }
