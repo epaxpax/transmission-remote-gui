@@ -3,6 +3,11 @@ import AppKit
 import Observation
 import TransmissionKit
 
+/// Tab of the Details inspector (see `AppModel.detailTab`).
+enum DetailTab {
+    case general, files, peers, trackers
+}
+
 @MainActor
 @Observable
 final class AppModel {
