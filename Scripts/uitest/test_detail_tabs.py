@@ -39,6 +39,25 @@ HAS_ID = """on findId(el, ident)
     end tell
     return missing value
 end findId
+property axErr : ""
+-- Like findId, but records AX errors hit while walking: SwiftUI rebuilding the tree mid-walk
+-- (-1719) would otherwise look exactly like a missing element.
+on findIdE(el, ident)
+    tell application "System Events"
+        try
+            if value of attribute "AXIdentifier" of el is ident then return el
+        end try
+        try
+            repeat with child in UI elements of el
+                set found to my findIdE(contents of child, ident)
+                if found is not missing value then return found
+            end repeat
+        on error msg number n
+            set axErr to axErr & (n as text) & ";"
+        end try
+    end tell
+    return missing value
+end findIdE
 on hasId(el, ident)
     return my findId(el, ident) is not missing value
 end hasId
@@ -144,7 +163,12 @@ repeat 20 times
         set currentTab to "missing"
     end try
     if "{name}" is "Files" then
-        set fileList to my findId({TG}, "files.list")
+        repeat 5 times
+            set axErr to ""
+            set fileList to my findIdE({TG}, "files.list")
+            if fileList is not missing value or axErr is "" then exit repeat
+            delay 0.01
+        end repeat
         set listPresent to fileList is not missing value
         set fileRows to 0
         if fileList is not missing value then set fileRows to count rows of fileList
