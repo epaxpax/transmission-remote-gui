@@ -66,6 +66,7 @@ struct MoveTorrentView: View {
                 Spacer()
                 Button(loc("Mégse")) { dismiss() }
                     .keyboardShortcut(.cancelAction)
+                    .accessibilityIdentifier("move.cancel")
                 Button(loc("Áthelyezés")) {
                     guard let sanitized else { return }
                     onSubmit(sanitized, moveData)
@@ -73,6 +74,7 @@ struct MoveTorrentView: View {
                 }
                 .keyboardShortcut(.defaultAction)
                 .disabled(sanitized == nil)
+                .accessibilityIdentifier("move.submit")
             }
         }
         .padding(20)

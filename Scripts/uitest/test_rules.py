@@ -349,7 +349,7 @@ try:
 
     def f15(ctrl):
         open_move(ctrl)
-        ui.click(f"button 1 of {MG}")        # Cancel
+        ui.id_click("move.cancel", MS)   # by id: the destination controls add buttons before it
         ui.wait_for(lambda: not exists(MS), what="Move sheet to close")
     check("15a. right-click on a torrent row → context menu (→ Move…)", lambda: f15(False))
     check("15b. Ctrl+click on a torrent row → context menu (→ Move…)", lambda: f15(True))
@@ -357,8 +357,8 @@ try:
     def f16():
         rows = ui.ax(f"count rows of {TABLE}")
         open_move()
-        ui.type_into(f"text field 1 of {MG}", "D:/media")   # passes the app, the Linux daemon rejects it
-        ui.click(f"button 2 of {MG}")
+        ui.id_type("move.downloadDir", "D:/media", MS)   # passes the app, the Linux daemon rejects it
+        ui.id_click("move.submit", MS)
         ui.wait_for(lambda: exists(MS) and "The action failed" in texts(MS), what="the error alert")
         shot("F16-alert")
         assert ui.ax(f"count rows of {TABLE}") == rows, "the torrent list changed"
