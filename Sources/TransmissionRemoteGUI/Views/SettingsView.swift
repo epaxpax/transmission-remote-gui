@@ -171,7 +171,7 @@ private struct ServersSettingsTab: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(server.name)
                     .accessibilityIdentifier("servers.name." + server.id.uuidString)
-                Text("\(server.host):\(server.port)")
+                Text(verbatim: "\(server.host):\(server.port)")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Spacer()

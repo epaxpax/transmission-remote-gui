@@ -133,7 +133,7 @@ def main():
         # AX only lists the List's on-screen rows: a tall window keeps every tree row visible.
         ui.ax("set size of window 1 to {1200, 900}"); time.sleep(1)
         ui.ax(f'set value of attribute "AXSelected" of row 1 of {T} to true'); time.sleep(1)
-        ui.click_toolbar("Details"); time.sleep(2)
+        ui.toggle_details(); time.sleep(2)
         ui.click(f'(first radio button of {TG} whose description is "Files")'); time.sleep(2)
 
         ui.wait_for(lambda: exists("files.row.Show/S01/"), what="the tree's folder rows")

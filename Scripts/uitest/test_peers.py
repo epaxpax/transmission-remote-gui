@@ -60,7 +60,7 @@ try:
     ui.rpc("torrent-add", metainfo=base64.b64encode(open(path, "rb").read()).decode(), paused=True)
     ui.launch(); ui.assert_isolated(); time.sleep(5); ui.activate()
     ui.ax(f'set value of attribute "AXSelected" of row 1 of {T} to true'); time.sleep(1)
-    ui.click_toolbar("Details"); time.sleep(2)
+    ui.toggle_details(); time.sleep(2)
     tab("Peers")
     ui.wait_for(lambda: len(table()) == len(NUMERIC), what="the proxy's peers in the Peers tab")
     time.sleep(1)   # the country table loads in the background

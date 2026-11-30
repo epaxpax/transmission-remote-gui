@@ -568,6 +568,13 @@ def click_toolbar(desc):
     ax(f'click (first button of toolbar 1 of window 1 whose description is "{desc}")')
 
 
+def toggle_details():
+    """View → Show/Hide Details (⌘I). The toolbar item is a split menu button now, whose AXPress
+    opens the position menu instead of toggling the panel."""
+    ax('''set frontmost to true
+keystroke "i" using command down''')
+
+
 def type_into(elem, text):
     """Focuses a text field (AX path inside the process) and replaces its text by typing."""
     ax(f'''set frontmost to true

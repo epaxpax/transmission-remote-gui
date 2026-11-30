@@ -34,11 +34,6 @@ struct AddTorrentView: View {
         return trimmed.isEmpty || TorrentRowMenu.sanitizedLocation(trimmed) != nil
     }
 
-    private var currentDirIsFavorite: Bool { model.downloadDirs.isFavorite(downloadDir) }
-    private var canFavoriteCurrentDir: Bool {
-        TorrentRowMenu.sanitizedLocation(downloadDir) != nil
-    }
-
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(loc("Torrent hozzáadása")).font(.title2.bold())
@@ -185,21 +180,7 @@ struct AddTorrentView: View {
                     .textFieldStyle(.roundedBorder)
                     .accessibilityIdentifier("add.downloadDir")
                     .accessibilityLabel(loc("Célmappa a szerveren (abszolút útvonal)"))
-                Button {
-                    if currentDirIsFavorite {
-                        model.removeFavoriteDownloadDir(downloadDir)
-                    } else {
-                        model.addFavoriteDownloadDir(downloadDir)
-                    }
-                } label: {
-                    Image(systemName: currentDirIsFavorite ? "star.fill" : "star")
-                }
-                .buttonStyle(.borderless)
-                .disabled(!canFavoriteCurrentDir)
-                .help(currentDirIsFavorite ? loc("Eltávolítás a kedvencek közül") : loc("Hozzáadás a kedvencekhez"))
-                .accessibilityLabel(currentDirIsFavorite ? loc("Eltávolítás a kedvencek közül") : loc("Hozzáadás a kedvencekhez"))
-                .accessibilityIdentifier("add.downloadDir.favorite")
-                downloadDirMenu
+                DownloadDirControls(path: $downloadDir, idPrefix: "add")
             }
             let mapped = DownloadDirectories.mappedDestinations(model.selectedServer?.pathMappings ?? [])
             if !mapped.isEmpty {
@@ -223,53 +204,6 @@ struct AddTorrentView: View {
                     .accessibilityIdentifier("add.downloadDir.error")
             }
         }
-    }
-
-    private var downloadDirMenu: some View {
-        let dirs = model.downloadDirs
-        return Menu {
-            if let defaultDir = model.defaultDownloadDir {
-                Button(loc("Alapértelmezett mappa") + ": " + defaultDir) { downloadDir = defaultDir }
-                    .accessibilityIdentifier("add.downloadDir.default")
-            }
-            if !dirs.favorites.isEmpty {
-                Section(loc("Kedvencek")) {
-                    ForEach(dirs.favorites, id: \.self) { dir in
-                        Button(dir) { downloadDir = dir }
-                    }
-                }
-            }
-            if !dirs.recent.isEmpty {
-                Section(loc("Legutóbb használt")) {
-                    ForEach(dirs.recent, id: \.self) { dir in
-                        Button(dir) { downloadDir = dir }
-                    }
-                }
-            }
-            Divider()
-            if currentDirIsFavorite {
-                Button(loc("Eltávolítás a kedvencek közül")) { model.removeFavoriteDownloadDir(downloadDir) }
-            } else {
-                Button(loc("Hozzáadás a kedvencekhez")) { model.addFavoriteDownloadDir(downloadDir) }
-                    .disabled(!canFavoriteCurrentDir)
-            }
-            if !dirs.favorites.isEmpty {
-                Menu(loc("Kedvenc eltávolítása")) {
-                    ForEach(dirs.favorites, id: \.self) { dir in
-                        Button(dir) { model.removeFavoriteDownloadDir(dir) }
-                    }
-                }
-            }
-            Button(loc("Előzmények törlése")) { model.clearRecentDownloadDirs() }
-                .disabled(dirs.recent.isEmpty)
-        } label: {
-            Image(systemName: "folder.badge.gearshape")
-        }
-        .menuIndicator(.visible)
-        .fixedSize()
-        .help(loc("Kedvenc és legutóbbi mappák"))
-        .accessibilityLabel(loc("Kedvenc és legutóbbi mappák"))
-        .accessibilityIdentifier("add.downloadDir.menu")
     }
 
     private func prefillDownloadDir() {

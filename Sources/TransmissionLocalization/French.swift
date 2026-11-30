@@ -1,5 +1,19 @@
 /// Hungarian source keys → French UI strings.
 let frenchStrings: [String: String] = [
+    // Issue #86: menus, details position, destination picker
+    "Mappa kiválasztása a csatolt megosztáson": "Choisir un dossier sur le partage monté",
+    "Ez a mappa nincs a szerver útvonal-hozzárendelései között.": "Ce dossier n’est couvert par aucune correspondance de chemins du serveur.",
+    "Kiválasztás": "Choisir",
+    "%d Finder-ablak nyílik meg.": "%d fenêtres du Finder vont s’ouvrir.",
+    "A kijelölt torrentek ennyi különböző mappában vannak.": "Les torrents sélectionnés se trouvent dans autant de dossiers différents.",
+    "Megnyitás": "Ouvrir",
+    "Részletek panel megjelenítése/elrejtése": "Afficher/masquer les détails",
+    "Részletek helye": "Position des détails",
+    "Jobbra": "À droite",
+    "Alul": "En bas",
+    "Szerver": "Serveur",
+    "Kapcsolat bontása": "Se déconnecter",
+    "Fő ablak": "Fenêtre principale",
     // Watch folder
     "Figyelt mappa": "Dossier surveillé",
     "Nincs kiválasztott mappa": "Aucun dossier sélectionné",

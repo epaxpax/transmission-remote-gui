@@ -214,9 +214,27 @@ final class AppModel {
 
     /// Automatic connect at launch to the most recently used server (once, if there is no client yet).
     func autoConnectIfNeeded() {
-        guard client == nil, let server = selectedServer else { return }
+        guard client == nil, !disconnectedByUser, let server = selectedServer else { return }
         connect(to: server)
     }
+
+    /// Set by Server → Disconnect, so reopening the main window does not reconnect on its own.
+    private(set) var disconnectedByUser = false
+
+    /// Server → Connect: (re)connects to the selected server.
+    func connectSelected() {
+        guard let server = selectedServer else { return }
+        connect(to: server)
+    }
+
+    /// Server → Disconnect: stops polling the daemon until the user connects again.
+    func disconnectByUser() {
+        disconnect()
+        disconnectedByUser = true
+    }
+
+    /// Bumped by View → Show/Hide Details (⌘I); the main window toggles its details panel.
+    var inspectorToggleRequest = 0
 
     var selectedServer: ServerConfig? {
         guard let selectedServerID else { return nil }
@@ -283,6 +301,7 @@ final class AppModel {
             labelFilter = nil; trackerFilter = nil; folderFilter = nil   // values of the old server
         }
         selectedServerID = server.id
+        disconnectedByUser = false
         stopPolling()
         connection = .connecting
         torrents = []
@@ -470,7 +489,7 @@ final class AppModel {
             let urls = try await LocalPathAccess.validate(locations)
             guard isCurrent(client), selectedServerID == serverID,
                   (selectedServer?.pathMappings ?? []) == mappings else { return }
-            NSWorkspace.shared.activateFileViewerSelecting(Array(Set(urls)).sorted { $0.path < $1.path })
+            revealGroupedByFolder(urls)
         } catch is CancellationError {
             // Cancelled actions do not change the daemon connection state.
         } catch {
@@ -478,6 +497,26 @@ final class AppModel {
             actionError = locPathMappingError(error)
         }
     }
+
+    /// Finder shows one window per call, so torrents in different folders are revealed folder
+    /// by folder (each window selects everything of the selection that lives there). Many
+    /// folders ask first instead of flooding the screen with windows.
+    private func revealGroupedByFolder(_ urls: [URL]) {
+        let groups = Dictionary(grouping: Set(urls)) { $0.deletingLastPathComponent().standardizedFileURL.path }
+        if groups.count > Self.revealFolderConfirmLimit {
+            let alert = NSAlert()
+            alert.messageText = String(format: loc("%d Finder-ablak nyílik meg."), groups.count)
+            alert.informativeText = loc("A kijelölt torrentek ennyi különböző mappában vannak.")
+            alert.addButton(withTitle: loc("Megnyitás"))
+            alert.addButton(withTitle: loc("Mégse"))
+            guard alert.runModal() == .alertFirstButtonReturn else { return }
+        }
+        for folder in groups.keys.sorted() {
+            NSWorkspace.shared.activateFileViewerSelecting((groups[folder] ?? []).sorted { $0.path < $1.path })
+        }
+    }
+
+    private static let revealFolderConfirmLimit = 5
 
     /// Reveals one file or folder of a torrent (Files tab); `entry` is the path relative to
     /// the download directory. An incomplete file may still carry the daemon's ".part" suffix.

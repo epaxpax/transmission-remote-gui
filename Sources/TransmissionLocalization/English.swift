@@ -1,5 +1,19 @@
 /// Hungarian source keys → English UI strings.
 let englishStrings: [String: String] = [
+    // Issue #86: menus, details position, destination picker
+    "Mappa kiválasztása a csatolt megosztáson": "Choose a folder on the mounted share",
+    "Ez a mappa nincs a szerver útvonal-hozzárendelései között.": "This folder is not covered by the server's path mappings.",
+    "Kiválasztás": "Choose",
+    "%d Finder-ablak nyílik meg.": "%d Finder windows will open.",
+    "A kijelölt torrentek ennyi különböző mappában vannak.": "The selected torrents are in that many different folders.",
+    "Megnyitás": "Open",
+    "Részletek panel megjelenítése/elrejtése": "Show/Hide Details",
+    "Részletek helye": "Details Position",
+    "Jobbra": "Right",
+    "Alul": "Bottom",
+    "Szerver": "Server",
+    "Kapcsolat bontása": "Disconnect",
+    "Fő ablak": "Main Window",
     // Watch folder
     "Figyelt mappa": "Watch Folder",
     "Nincs kiválasztott mappa": "No folder selected",

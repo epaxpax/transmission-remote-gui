@@ -29,6 +29,16 @@ func testPathMappings(_ t: TestHarness) async {
                                   PathMapping(remotePath: "/srv/data", localPath: "/Volumes/a=b")])
         try t.expect(try PathMapping.parse("\n  \r\n").isEmpty, "empty text clears the mappings")
     }
+    await t.test("A local folder maps back to the daemon path, longest local root first") {
+        let nested = rules + [PathMapping(remotePath: "/data/films", localPath: "/Volumes/Media/Films")]
+        try t.expectEqual(PathMapping.remotePath(forLocal: "/Volumes/Media", using: rules), "/srv/downloads")
+        try t.expectEqual(PathMapping.remotePath(forLocal: "/Volumes/Media/TV/Show/", using: rules), "/srv/downloads/TV/Show")
+        try t.expectEqual(PathMapping.remotePath(forLocal: "/Volumes/Media/Films/x", using: nested), "/data/films/x")
+        try t.expectEqual(PathMapping.remotePath(forLocal: "/Volumes/MediaX/a", using: rules), nil)
+        try t.expectEqual(PathMapping.remotePath(forLocal: "/Volumes/Media/../etc", using: rules), nil)
+        let rootRule = [PathMapping(remotePath: "/", localPath: "/Volumes/NAS")]
+        try t.expectEqual(PathMapping.remotePath(forLocal: "/Volumes/NAS/a/b", using: rootRule), "/a/b")
+    }
     await t.test("Exact root and nested paths resolve without duplicate slashes") {
         try t.expectEqual(try PathMapping.resolve("/srv/downloads", using: rules).url.path, "/Volumes/Media")
         try t.expectEqual(try PathMapping.resolve("/srv//downloads///a/b/", using: rules).url.path, "/Volumes/Media/a/b")

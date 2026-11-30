@@ -16,8 +16,12 @@ struct ContentView: View {
     /// ⌘I with nothing selected shows the pane with its placeholder until something is selected.
     @State private var showsEmptyInspector = false
 
+    @AppStorage(InspectorPosition.storageKey) private var inspectorPosition = InspectorPosition.right
+
     private static let inspectorWidthKey = "inspectorWidth"
     private static let defaultInspectorWidth = 400.0
+    private static let inspectorHeightKey = "inspectorHeight"
+    private static let defaultInspectorHeight = 300.0
 
     private var inspectorVisible: Bool {
         showInspector && (hasSelection || showsEmptyInspector)
@@ -29,27 +33,48 @@ struct ContentView: View {
         return CGFloat(stored >= 340 ? stored : Self.defaultInspectorWidth)
     }
 
+    private var inspectorHeight: CGFloat {
+        let stored = UserDefaults.standard.double(forKey: Self.inspectorHeightKey)
+        return CGFloat(stored >= 200 ? stored : Self.defaultInspectorHeight)
+    }
+
     var body: some View {
         @Bindable var model = model
         NavigationSplitView {
             SidebarView()
                 .navigationSplitViewColumnWidth(min: 200, ideal: 220)
         } detail: {
-            // Details panel lives INSIDE the detail area (an HSplitView), so its divider
-            // stays below the toolbar and the table shares the width instead of the
-            // inspector overlapping the toolbar / not shrinking the list.
-            HSplitView {
-                TorrentListView()
-                    .frame(minWidth: 420)
-                    .searchable(text: $model.searchText, placement: .toolbar, prompt: loc("Keresés"))
-                if inspectorVisible {
-                    TorrentDetailView()
-                        .frame(minWidth: 340, idealWidth: inspectorWidth, maxWidth: .infinity)
-                        .background(SplitDividerDragObserver { width in
-                            UserDefaults.standard.set(Double(width), forKey: Self.inspectorWidthKey)
-                        })
+            // Details panel lives INSIDE the detail area (a split view), so its divider stays
+            // below the toolbar and the table shares the space instead of the inspector
+            // overlapping the toolbar. Beside the list or under it; the sidebar stays full height.
+            Group {
+                if inspectorPosition == .bottom {
+                    VSplitView {
+                        TorrentListView()
+                            .frame(minHeight: 160)
+                        if inspectorVisible {
+                            TorrentDetailView()
+                                .frame(minHeight: 200, idealHeight: inspectorHeight, maxHeight: .infinity)
+                                .background(SplitDividerDragObserver { size in
+                                    UserDefaults.standard.set(Double(size.height), forKey: Self.inspectorHeightKey)
+                                })
+                        }
+                    }
+                } else {
+                    HSplitView {
+                        TorrentListView()
+                            .frame(minWidth: 420)
+                        if inspectorVisible {
+                            TorrentDetailView()
+                                .frame(minWidth: 340, idealWidth: inspectorWidth, maxWidth: .infinity)
+                                .background(SplitDividerDragObserver { size in
+                                    UserDefaults.standard.set(Double(size.width), forKey: Self.inspectorWidthKey)
+                                })
+                        }
+                    }
                 }
             }
+            .searchable(text: $model.searchText, placement: .toolbar, prompt: loc("Keresés"))
             .task(id: model.selection.isEmpty) {
                 if model.selection.isEmpty {
                     try? await Task.sleep(for: .milliseconds(300))
@@ -61,6 +86,7 @@ struct ContentView: View {
             }
         }
         .toolbar { toolbarContent }
+        .onChange(of: model.inspectorToggleRequest) { toggleInspector() }
         .sheet(item: $model.addRequest, onDismiss: { model.presentNextIncoming() }) { request in
             AddTorrentView(incoming: request.incoming)
         }
@@ -255,31 +281,37 @@ struct ContentView: View {
             .help(model.isAltSpeedOn ? loc("Alternatív sebességkorlát BE — kikapcsolás") : loc("Alternatív sebességkorlát (turtle) bekapcsolása"))
         }
 
-        // Opens/closes the Details inspector (right-hand panel).
+        // Opens/closes the Details panel; the arrow chooses where it sits (right or bottom).
         ToolbarItem {
-            Button {
-                toggleInspector()
+            Menu {
+                Picker(loc("Részletek helye"), selection: $inspectorPosition) {
+                    ForEach(InspectorPosition.allCases) { position in
+                        Label(loc(position.title), systemImage: position.systemImage).tag(position)
+                    }
+                }
+                .pickerStyle(.inline)
             } label: {
-                Label(loc("Részletek"), systemImage: "sidebar.right")
+                Label(loc("Részletek"), systemImage: inspectorPosition.systemImage)
+            } primaryAction: {
+                toggleInspector()
             }
-            .keyboardShortcut("i", modifiers: .command)
             .help(loc("Részletek panel megjelenítése/elrejtése (⌘I)"))
         }
     }
 }
 
-/// Reports the pane width only when the user drags the split divider: NSSplitView adds
+/// Reports the pane size only when the user drags the split divider: NSSplitView adds
 /// `NSSplitViewDividerIndex` to the resize notification just for divider drags, so window
 /// resizes and the pane appearing or disappearing are not saved.
 private struct SplitDividerDragObserver: NSViewRepresentable {
-    let onDrag: (CGFloat) -> Void
+    let onDrag: (CGSize) -> Void
 
     func makeNSView(context: Context) -> ProbeView { ProbeView() }
 
     func updateNSView(_ view: ProbeView, context: Context) { view.onDrag = onDrag }
 
     final class ProbeView: NSView {
-        var onDrag: ((CGFloat) -> Void)?
+        var onDrag: ((CGSize) -> Void)?
         private var observer: NSObjectProtocol?
 
         override func viewDidMoveToWindow() {
@@ -294,7 +326,7 @@ private struct SplitDividerDragObserver: NSViewRepresentable {
                 MainActor.assumeIsolated {
                     guard let self, let pane = split.arrangedSubviews.first(where: { self.isDescendant(of: $0) })
                     else { return }
-                    self.onDrag?(pane.frame.width)
+                    self.onDrag?(pane.frame.size)
                 }
             }
         }
