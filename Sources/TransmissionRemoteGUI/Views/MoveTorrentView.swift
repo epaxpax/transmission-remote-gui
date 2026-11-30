@@ -4,8 +4,8 @@ import TransmissionKit
 /// Sheet for `torrent-set-location`: asks for the target directory and whether the
 /// daemon should physically move the files.
 ///
-/// The view is deliberately model-free — it reports the result through `onSubmit`,
-/// so it can be presented for any set of torrents.
+/// The result goes through `onSubmit`, so it can be presented for any set of torrents; only the
+/// destination controls (favorites, history, folder picker) read the model.
 struct MoveTorrentView: View {
     let torrents: [Torrent]
     let onSubmit: (_ location: String, _ move: Bool) -> Void
@@ -43,9 +43,13 @@ struct MoveTorrentView: View {
 
             VStack(alignment: .leading, spacing: 6) {
                 Text(loc("Célmappa a szerveren (abszolút útvonal)")).font(.callout).foregroundStyle(.secondary)
-                TextField("/mnt/data/…", text: $location)
-                    .textFieldStyle(.roundedBorder)
-                    .focused($locationFocused)
+                HStack(spacing: 6) {
+                    TextField("/mnt/data/…", text: $location)
+                        .textFieldStyle(.roundedBorder)
+                        .focused($locationFocused)
+                        .accessibilityIdentifier("move.downloadDir")
+                    DownloadDirControls(path: $location, idPrefix: "move")
+                }
             }
 
             Toggle(loc("Fájlok átmozgatása"), isOn: $moveData)
@@ -72,7 +76,7 @@ struct MoveTorrentView: View {
             }
         }
         .padding(20)
-        .frame(width: 480, height: 280)
+        .frame(width: 520, height: 280)
         .onAppear { locationFocused = true }
     }
 }

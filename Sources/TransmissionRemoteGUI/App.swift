@@ -12,6 +12,8 @@ struct TransmissionRemoteGUIApp: App {
     /// Identifier of the main window — used to reopen it from the menu bar (`openWindow`).
     static let mainWindowID = "main"
 
+    @AppStorage(InspectorPosition.storageKey) private var inspectorPosition = InspectorPosition.right
+
     var body: some Scene {
         WindowGroup(id: Self.mainWindowID) {
             ContentView()
@@ -25,6 +27,41 @@ struct TransmissionRemoteGUIApp: App {
         .commands {
             CommandGroup(after: .appInfo) {
                 Button(loc("Frissítések keresése…")) { Task { await UpdateChecker.shared.check(manual: true) } }
+            }
+            SidebarCommands()
+            CommandGroup(after: .sidebar) {
+                Button(loc("Részletek panel megjelenítése/elrejtése")) { model.inspectorToggleRequest += 1 }
+                    .keyboardShortcut("i", modifiers: .command)
+                Picker(loc("Részletek helye"), selection: $inspectorPosition) {
+                    ForEach(InspectorPosition.allCases) { position in
+                        Text(loc(position.title)).tag(position)
+                    }
+                }
+            }
+            CommandMenu(loc("Szerver")) {
+                Button(loc("Csatlakozás")) { model.connectSelected() }
+                    .keyboardShortcut("k", modifiers: .command)
+                    .disabled(model.selectedServer == nil || model.isConnected)
+                Button(loc("Kapcsolat bontása")) { model.disconnectByUser() }
+                    .keyboardShortcut("k", modifiers: [.command, .shift])
+                    .disabled(model.connection == .disconnected)
+                if !model.servers.isEmpty {
+                    Divider()
+                    Picker(loc("Szerver"), selection: Binding(
+                        get: { model.selectedServerID },
+                        set: { id in if let server = model.servers.first(where: { $0.id == id }) { model.connect(to: server) } }
+                    )) {
+                        ForEach(model.servers) { server in
+                            Text(server.name).tag(Optional(server.id))
+                        }
+                    }
+                    .pickerStyle(.inline)
+                }
+            }
+            CommandGroup(before: .windowList) {
+                Button(loc("Fő ablak")) { appDelegate.showMainWindow() }
+                    .keyboardShortcut("1", modifiers: .command)
+                Divider()
             }
             CommandGroup(after: .toolbar) {
                 Button(loc("Nagyítás")) { model.zoomIn() }
@@ -189,7 +226,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Brings the main window forward. Needed because the main scene does not handle open
     /// events: on a cold launch by double-clicking a `.torrent`, SwiftUI opens no window at all.
-    private func showMainWindow() {
+    func showMainWindow() {
         NSApp.unhide(nil)
         NSApp.activate(ignoringOtherApps: true)
         // SwiftUI names WindowGroup windows "<id>-AppWindow-<n>"; this skips Settings, and a

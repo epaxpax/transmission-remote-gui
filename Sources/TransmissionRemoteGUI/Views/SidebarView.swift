@@ -3,6 +3,11 @@ import TransmissionKit
 
 struct SidebarView: View {
     @Environment(AppModel.self) private var model
+    // Each section can be collapsed with its disclosure arrow; the state survives relaunches.
+    @AppStorage("sidebar.expanded.filters") private var filtersExpanded = true
+    @AppStorage("sidebar.expanded.labels") private var labelsExpanded = true
+    @AppStorage("sidebar.expanded.trackers") private var trackersExpanded = true
+    @AppStorage("sidebar.expanded.folders") private var foldersExpanded = true
 
     var body: some View {
         // Reserve space for the footer; tracker rows must stop above it instead of scrolling behind it.
@@ -18,7 +23,7 @@ struct SidebarView: View {
     private var filterList: some View {
         @Bindable var model = model
         return List {
-            Section(loc("Szűrők")) {
+            Section(isExpanded: $filtersExpanded) {
                 ForEach(TorrentFilter.allCases) { filter in
                     Button {
                         model.filter = filter
@@ -40,20 +45,22 @@ struct SidebarView: View {
                     .accessibilityValue(model.isConnected ? "\(model.count(for: filter))" : "")
                     .listRowBackground(model.filter == filter ? Color.accentColor.opacity(0.18) : Color.clear)
                 }
+            } header: {
+                Text(loc("Szűrők"))
             }
 
             // Value filters — each section only appears when it can actually narrow the list.
             // They combine with the status filter above and with each other.
             if !model.labelGroups.isEmpty || model.labelFilter != nil {
-                groupSection("Címkék", allTitle: "Összes címke", idPrefix: "label", icon: "tag", entries: model.labelGroups, selection: $model.labelFilter)
+                groupSection("Címkék", expanded: $labelsExpanded, allTitle: "Összes címke", idPrefix: "label", icon: "tag", entries: model.labelGroups, selection: $model.labelFilter)
             }
             if !model.trackerGroups.isEmpty || model.trackerFilter != nil {
-                groupSection("Trackerek", allTitle: "Összes tracker", idPrefix: "tracker", icon: "antenna.radiowaves.left.and.right",
+                groupSection("Trackerek", expanded: $trackersExpanded, allTitle: "Összes tracker", idPrefix: "tracker", icon: "antenna.radiowaves.left.and.right",
                              entries: model.trackerGroups, selection: $model.trackerFilter)
             }
             if model.folderGroups.count > 1 || model.folderFilter != nil {
                 let titles = SidebarGroups.folderTitles(model.folderGroups.map(\.value))
-                groupSection("Mappák", allTitle: "Összes mappa", idPrefix: "folder", icon: "folder", entries: model.folderGroups,
+                groupSection("Mappák", expanded: $foldersExpanded, allTitle: "Összes mappa", idPrefix: "folder", icon: "folder", entries: model.folderGroups,
                              selection: $model.folderFilter, title: { titles[$0] ?? $0 }, help: { $0 })
             }
         }
@@ -65,7 +72,7 @@ struct SidebarView: View {
     /// stays listed (count 0), so the filter can always be switched off from where it was
     /// switched on.
     @ViewBuilder
-    private func groupSection(_ header: String, allTitle: String, idPrefix: String, icon: String,
+    private func groupSection(_ header: String, expanded: Binding<Bool>, allTitle: String, idPrefix: String, icon: String,
                               entries: [SidebarGroups.Entry],
                               selection: Binding<String?>,
                               title: @escaping (String) -> String = { $0 },
@@ -73,7 +80,7 @@ struct SidebarView: View {
         let rows = selection.wrappedValue.map { sel in
             entries.contains { $0.value == sel } ? entries : entries + [SidebarGroups.Entry(value: sel, count: 0)]
         } ?? entries
-        Section(loc(header)) {
+        Section(isExpanded: expanded) {
             groupRow(loc(allTitle), icon: icon, count: model.count(for: .all), selected: selection.wrappedValue == nil,
                      id: "sidebar.\(idPrefix)All") {
                 selection.wrappedValue = nil
@@ -85,6 +92,8 @@ struct SidebarView: View {
                     selection.wrappedValue = selection.wrappedValue == entry.value ? nil : entry.value
                 }
             }
+        } header: {
+            Text(loc(header))
         }
     }
 

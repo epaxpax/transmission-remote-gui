@@ -39,7 +39,7 @@ def edit_server():
     ui.left_click(x + width / 2, y + height / 2)
     ui.ax_id("servers.edit", "click e", SETTINGS)
     ui.wait_for(lambda: ui.ax(f"exists {EDIT}") == "true", what="server editor")
-    ui.ax(f'click (first radio button of tab group 1 of group 1 of {EDIT} whose description is "Watch Folder")')
+    ui.ax(f'click (first radio button of radio group 1 of group 1 of {EDIT} whose description is "Watch Folder")')
     ui.wait_for(lambda: ui.id_exists("watchFolder.choose", EDIT), what="watch folder tab")
 
 
@@ -201,7 +201,7 @@ try:
     try:
         ui.wait_for(lambda: ui.id_exists("watchFolder.status", EDIT), what="unreadable saved-folder warning")
         check(save_enabled(), "an unreadable saved folder still allows editing other settings")
-        ui.ax(f'click (first radio button of tab group 1 of group 1 of {EDIT} whose description is "Connect")')
+        ui.ax(f'click (first radio button of radio group 1 of group 1 of {EDIT} whose description is "Connect")')
         paste_field("server.name", "uitest-watch-renamed")
         save()
         check(saved_server()["name"] == "uitest-watch-renamed" and configured_path() == original_path,

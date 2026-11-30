@@ -46,8 +46,10 @@ struct TorrentListView: View {
         .navigationTitle(model.selectedServer?.name ?? "Transmission Remote GUI")
         .sheet(item: $moveRequest) { request in
             MoveTorrentView(torrents: request.torrents) { location, move in
+                if let serverID = model.selectedServerID { model.recordUsedDownloadDir(location, serverID: serverID) }
                 Task { await model.setLocation(location, move: move, ids: request.ids) }
             }
+            .environment(model)
         }
         .sheet(item: $renameRequest) { request in
             RenameTorrentView(torrent: request.torrent) { newName in

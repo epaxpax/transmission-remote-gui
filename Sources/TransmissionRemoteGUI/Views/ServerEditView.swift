@@ -24,6 +24,48 @@ struct ServerEditView: View {
     @State private var watchFolderPath = ""
     @State private var watchFolderCheck: (path: String, readable: Bool)?
     @State private var saveTask: Task<Void, Never>?
+    /// Segmented switch instead of a `TabView`: on macOS 26 the tab titles of this sheet were
+    /// truncated to single letters even with room to spare.
+    @State private var section = EditSection.connection
+
+    private enum EditSection: Hashable { case connection, pathMappings, watchFolder }
+
+    private var connectionForm: some View {
+        Form {
+            TextField(loc("Név"), text: $name)
+                .accessibilityIdentifier("server.name")
+            TextField(loc("Hoszt"), text: $host)
+            TextField("Port", text: $port)
+            TextField(loc("RPC útvonal"), text: $path)
+            Toggle("HTTPS", isOn: $useHTTPS)
+            if showsCleartextWarning {
+                Label {
+                    Text(loc("Titkosítatlan kapcsolat: a jelszó olvashatóan megy át a hálózaton."))
+                        .foregroundStyle(.secondary)
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.orange)
+                }
+                .font(.callout)
+                .accessibilityIdentifier("cleartext-warning")
+            }
+            TextField(loc("Felhasználónév (opcionális)"), text: $username)
+            SecureField(loc("Jelszó (opcionális)"), text: $password)
+            HStack {
+                Text(loc("Frissítés"))
+                Slider(value: $refreshInterval, in: 1...30, step: 1)
+                Text("\(Int(refreshInterval)) \(loc("mp"))").monospacedDigit().frame(width: 48)
+            }
+            Section(loc("Kliens-tanúsítvány (mTLS, opcionális)")) {
+                HStack {
+                    TextField(loc(".p12 fájl útvonala"), text: $clientCertPath)
+                    Button(loc("Tallózás…")) { showCertImporter = true }
+                }
+                SecureField(loc("Tanúsítvány jelszava"), text: $clientCertPassword)
+            }
+        }
+        .formStyle(.grouped)
+    }
 
     private var isEditing: Bool { server != nil }
 
@@ -33,47 +75,26 @@ struct ServerEditView: View {
                 .font(.title2.bold())
                 .padding(.bottom, 12)
 
-            TabView {
-                Form {
-                    TextField(loc("Név"), text: $name)
-                        .accessibilityIdentifier("server.name")
-                    TextField(loc("Hoszt"), text: $host)
-                    TextField("Port", text: $port)
-                    TextField(loc("RPC útvonal"), text: $path)
-                    Toggle("HTTPS", isOn: $useHTTPS)
-                    if showsCleartextWarning {
-                        Label {
-                            Text(loc("Titkosítatlan kapcsolat: a jelszó olvashatóan megy át a hálózaton."))
-                                .foregroundStyle(.secondary)
-                        } icon: {
-                            Image(systemName: "exclamationmark.triangle.fill")
-                                .foregroundStyle(.orange)
-                        }
-                        .font(.callout)
-                        .accessibilityIdentifier("cleartext-warning")
-                    }
-                    TextField(loc("Felhasználónév (opcionális)"), text: $username)
-                    SecureField(loc("Jelszó (opcionális)"), text: $password)
-                    HStack {
-                        Text(loc("Frissítés"))
-                        Slider(value: $refreshInterval, in: 1...30, step: 1)
-                        Text("\(Int(refreshInterval)) \(loc("mp"))").monospacedDigit().frame(width: 48)
-                    }
-                    Section(loc("Kliens-tanúsítvány (mTLS, opcionális)")) {
-                        HStack {
-                            TextField(loc(".p12 fájl útvonala"), text: $clientCertPath)
-                            Button(loc("Tallózás…")) { showCertImporter = true }
-                        }
-                        SecureField(loc("Tanúsítvány jelszava"), text: $clientCertPassword)
-                    }
-                }
-                .formStyle(.grouped)
-                .tabItem { Text(loc("Csatlakozás")) }
-                PathMappingsView(rows: $pathMappings)
-                    .tabItem { Text(loc("Útvonal-hozzárendelések")) }
-                watchFolderTab
-                    .tabItem { Text(loc("Figyelt mappa")) }
+            Picker("", selection: $section) {
+                Text(loc("Csatlakozás")).tag(EditSection.connection)
+                Text(loc("Útvonal-hozzárendelések")).tag(EditSection.pathMappings)
+                Text(loc("Figyelt mappa")).tag(EditSection.watchFolder)
             }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .fixedSize()
+            .frame(maxWidth: .infinity)
+            .padding(.bottom, 8)
+            .accessibilityIdentifier("server.sections")
+
+            Group {
+                switch section {
+                case .connection: connectionForm
+                case .pathMappings: PathMappingsView(rows: $pathMappings)
+                case .watchFolder: watchFolderTab
+                }
+            }
+            .frame(maxHeight: .infinity)
             .fileImporter(isPresented: $showCertImporter,
                           allowedContentTypes: [UTType(filenameExtension: "p12") ?? .data,
                                                 UTType(filenameExtension: "pfx") ?? .data]) { result in

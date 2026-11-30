@@ -48,6 +48,18 @@ public struct PathMapping: Codable, Hashable, Sendable {
         return MappedPath(url: url, localRoot: root)
     }
 
+    /// The reverse of `resolve`: turns a local folder (e.g. one picked on a mounted share) into
+    /// the daemon-side path. Longest local-root match wins; nil when no rule covers the folder.
+    public static func remotePath(forLocal localPath: String, using mappings: [PathMapping]) -> String? {
+        guard let path = absolutePath(localPath), let rules = try? validated(mappings) else { return nil }
+        let matches = rules.filter { contains(path, in: $0.localPath) }
+        guard let rule = matches.max(by: { $0.localPath.count < $1.localPath.count }) else { return nil }
+        let suffix = path.dropFirst(rule.localPath == "/" ? 1 : rule.localPath.count)
+        let parts = suffix.split(separator: "/").map(String.init)
+        let base = rule.remotePath == "/" ? "" : rule.remotePath
+        return parts.isEmpty ? rule.remotePath : base + "/" + parts.joined(separator: "/")
+    }
+
     static func contains(_ path: String, in root: String) -> Bool {
         root == "/" || path == root || path.hasPrefix(root + "/")
     }

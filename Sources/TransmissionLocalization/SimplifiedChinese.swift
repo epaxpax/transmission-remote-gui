@@ -5,6 +5,20 @@
 /// Terminology follows the Simplified Chinese translation in the original transgui
 /// project where the concepts overlap.
 let simplifiedChineseStrings: [String: String] = [
+    // Issue #86: menus, details position, destination picker
+    "Mappa kiválasztása a csatolt megosztáson": "在已挂载的共享中选择文件夹",
+    "Ez a mappa nincs a szerver útvonal-hozzárendelései között.": "此文件夹不在服务器的路径映射范围内。",
+    "Kiválasztás": "选择",
+    "%d Finder-ablak nyílik meg.": "将打开 %d 个访达窗口。",
+    "A kijelölt torrentek ennyi különböző mappában vannak.": "所选种子分布在这么多不同的文件夹中。",
+    "Megnyitás": "打开",
+    "Részletek panel megjelenítése/elrejtése": "显示/隐藏详情",
+    "Részletek helye": "详情位置",
+    "Jobbra": "右侧",
+    "Alul": "底部",
+    "Szerver": "服务器",
+    "Kapcsolat bontása": "断开连接",
+    "Fő ablak": "主窗口",
     // Watch folder
     "Figyelt mappa": "监听文件夹",
     "Nincs kiválasztott mappa": "未选择文件夹",
