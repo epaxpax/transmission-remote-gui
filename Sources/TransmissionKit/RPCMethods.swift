@@ -297,6 +297,16 @@ struct FreeSpaceResult: Decodable {
     }
 }
 
+/// `port-test` response: whether the daemon's peer port is reachable from the internet
+/// (checked by the Transmission project's port-check service).
+struct PortTestResult: Decodable {
+    let portIsOpen: Bool?
+
+    private enum CodingKeys: String, CodingKey {
+        case portIsOpen = "port-is-open"
+    }
+}
+
 // MARK: - High-level API
 
 public extension RPCClient {
@@ -400,6 +410,12 @@ public extension RPCClient {
     func freeSpace(path: String) async throws -> Int {
         let result: FreeSpaceResult = try await send(method: "free-space", arguments: FreeSpaceArgs(path: path))
         return result.sizeBytes ?? 0
+    }
+
+    /// Asks the daemon to test whether its incoming peer port is open.
+    func portTest() async throws -> Bool {
+        let result: PortTestResult = try await send(method: "port-test", arguments: EmptyArgs())
+        return result.portIsOpen ?? false
     }
 
     func sessionStats() async throws -> SessionStats {

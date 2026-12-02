@@ -114,6 +114,16 @@ final class AppModel {
     }
     static let showDockIconKey = "showDockIcon"
 
+    /// Whether the menu bar item (icon + speeds) is shown. Hiding it brings the Dock icon
+    /// back, so the app always stays reachable. Persistent.
+    var showMenuBarItem: Bool = true {
+        didSet {
+            UserDefaults.standard.set(showMenuBarItem, forKey: Self.showMenuBarItemKey)
+            if !showMenuBarItem && !showDockIcon { showDockIcon = true }
+        }
+    }
+    static let showMenuBarItemKey = "showMenuBarItem"
+
     private var client: RPCClient?
     private var pollingTask: Task<Void, Never>?
 
@@ -192,6 +202,10 @@ final class AppModel {
         }
         if let saved = UserDefaults.standard.object(forKey: Self.showDockIconKey) as? Bool {
             self.showDockIcon = saved   // didSet does not run in init → AppDelegate sets the policy
+        }
+        if let saved = UserDefaults.standard.object(forKey: Self.showMenuBarItemKey) as? Bool {
+            self.showMenuBarItem = saved
+            if !saved { self.showDockIcon = true }
         }
         let loaded = ServerStore.load()
         self.servers = loaded
@@ -467,6 +481,18 @@ final class AppModel {
         guard let client, let dir = sessionInfo?.downloadDir, !dir.isEmpty else { return }
         let space = try? await client.freeSpace(path: dir)
         if isCurrent(client) { freeSpace = space }
+    }
+
+    /// `port-test`: nil while it runs or when it failed (the error goes to `actionError`).
+    func testPeerPort() async -> Bool? {
+        guard let client else { return nil }
+        do {
+            let open = try await client.portTest()
+            return isCurrent(client) ? open : nil
+        } catch {
+            if isCurrent(client) { actionError = message(for: error) }
+            return nil
+        }
     }
 
     /// Client-only action: the only daemon request is torrent-get.
