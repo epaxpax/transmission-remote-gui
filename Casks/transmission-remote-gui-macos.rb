@@ -1,6 +1,6 @@
 cask "transmission-remote-gui-macos" do
-  version "0.1.19"
-  sha256 "5360b3c5cec64086c9d5b1a61449a5b07f18a415ee46614d87d8132ab29bc402"
+  version "0.1.20"
+  sha256 "157c3de2900969a4997d35b9d87c4af9b669fc9e2ab312bab8ac2bd56b675f1c"
 
   url "https://github.com/epaxpax/transmission-remote-gui/releases/download/v#{version}/Transmission.Remote.GUI.app.zip"
   name "Transmission Remote GUI"
