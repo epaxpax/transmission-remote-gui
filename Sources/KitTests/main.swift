@@ -10,6 +10,16 @@ func makeClient() -> RPCClient {
 
 print("RPCClient")
 
+await t.test("port-test sends the method and reads port-is-open") {
+    MockURLProtocol.reset()
+    MockURLProtocol.handler = { _, _ in
+        (200, [:], #"{"result":"success","arguments":{"port-is-open":true},"tag":0}"#.data(using: .utf8)!)
+    }
+    try t.expectEqual(try await makeClient().portTest(), true)
+    let sent = MockURLProtocol.lastBodies.last.map { String(decoding: $0, as: UTF8.self) } ?? ""
+    try t.expect(sent.contains("\"port-test\""), "the method is port-test")
+}
+
 await t.test("Resends the request with the session id after the 409 handshake") {
     MockURLProtocol.reset()
     let successBody = #"{"result":"success","arguments":{"torrents":[{"id":1,"name":"A"}]},"tag":0}"#.data(using: .utf8)!

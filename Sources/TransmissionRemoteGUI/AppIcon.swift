@@ -27,6 +27,28 @@ enum AppIcon {
         return image
     }
 
+    /// The whole menu bar item as ONE template image: the bird plus, when connected, the
+    /// speeds. A single image makes the full item (not just the icon) the click target, and
+    /// keeps the status item a plain image that menu bar managers handle well.
+    static func menuBarImage(text: String?) -> NSImage {
+        let icon = menuBarIcon()
+        guard let text, !text.isEmpty else { return icon }
+        let font = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .regular)
+        let label = NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: NSColor.black])
+        let gap: CGFloat = 3
+        let textSize = label.size()
+        let height = max(icon.size.height, ceil(textSize.height))
+        let size = NSSize(width: ceil(icon.size.width + gap + textSize.width), height: height)
+        let image = NSImage(size: size, flipped: false) { _ in
+            icon.draw(in: NSRect(x: 0, y: (height - icon.size.height) / 2, width: icon.size.width, height: icon.size.height))
+            label.draw(at: NSPoint(x: icon.size.width + gap, y: (height - textSize.height) / 2))
+            return true
+        }
+        image.isTemplate = true
+        image.accessibilityDescription = "Transmission Remote GUI " + text
+        return image
+    }
+
     /// Blue disc with a radial gradient (light from the upper left).
     private static func drawDisc(in r: NSRect) {
         let disc = NSBezierPath(ovalIn: r)

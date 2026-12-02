@@ -58,11 +58,7 @@ struct TransmissionRemoteGUIApp: App {
                     .pickerStyle(.inline)
                 }
             }
-            CommandGroup(before: .windowList) {
-                Button(loc("Fő ablak")) { appDelegate.showMainWindow() }
-                    .keyboardShortcut("1", modifiers: .command)
-                Divider()
-            }
+            MainWindowCommands(delegate: appDelegate)
             CommandGroup(after: .toolbar) {
                 Button(loc("Nagyítás")) { model.zoomIn() }
                     .keyboardShortcut("+", modifiers: .command)
@@ -82,12 +78,31 @@ struct TransmissionRemoteGUIApp: App {
 
         // Menu bar (tray) icon: shows down/up speed in the bar; the popover shows a live
         // speed graph + stats (Stats-app style) and window/quit controls.
-        MenuBarExtra {
+        MenuBarExtra(isInserted: Binding(get: { model.showMenuBarItem }, set: { model.showMenuBarItem = $0 })) {
             MenuBarContent(model: model)
         } label: {
             MenuBarLabel(model: model, delegate: appDelegate)
         }
         .menuBarExtraStyle(.window)
+    }
+}
+
+/// Window → Main Window. Commands exist from launch on even without a menu bar item, so this
+/// is also where the app delegate gets a way to (re)open the main window for open events.
+private struct MainWindowCommands: Commands {
+    let delegate: AppDelegate
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some Commands {
+        let open = openWindow
+        if delegate.openMainWindow == nil {
+            DispatchQueue.main.async { delegate.openMainWindow = { open(id: TransmissionRemoteGUIApp.mainWindowID) } }
+        }
+        return CommandGroup(before: .windowList) {
+            Button(loc("Fő ablak")) { delegate.showMainWindow() }
+                .keyboardShortcut("1", modifiers: .command)
+            Divider()
+        }
     }
 }
 
@@ -99,12 +114,7 @@ private struct MenuBarLabel: View {
     var body: some View {
         let down = model.sessionStats?.downloadSpeed ?? 0
         let up = model.sessionStats?.uploadSpeed ?? 0
-        HStack(spacing: 3) {
-            Image(nsImage: AppIcon.menuBarIcon())
-            if model.isConnected {
-                Text("↓\(short(down)) ↑\(short(up))").font(.caption.monospacedDigit())
-            }
-        }
+        Image(nsImage: AppIcon.menuBarImage(text: model.isConnected ? "↓\(short(down)) ↑\(short(up))" : nil))
         // The menu bar label is rendered from launch on, even when no window exists — so it is
         // where the app delegate gets a way to (re)open the main window for open events.
         .task { delegate.openMainWindow = { openWindow(id: TransmissionRemoteGUIApp.mainWindowID) } }

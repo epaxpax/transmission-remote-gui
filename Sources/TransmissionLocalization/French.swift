@@ -1,5 +1,17 @@
 /// Hungarian source keys → French UI strings.
 let frenchStrings: [String: String] = [
+    // Issue #90: menu bar, port test, Files tab
+    "Letöltés bekapcsolása": "Télécharger",
+    "Kihagyás (nem tölti le)": "Ignorer (ne pas télécharger)",
+    "Prioritás": "Priorité",
+    "Menüsor és Dock": "Barre des menus et Dock",
+    "Menüsor-ikon megjelenítése": "Afficher l’icône dans la barre des menus",
+    "Legalább az egyik látszik, hogy az app mindig elérhető maradjon.": "Au moins l’une des deux reste visible pour que l’app soit toujours accessible.",
+    "Port teszt": "Test du port",
+    "A daemon megkérdezi a Transmission port-ellenőrzőjét, hogy kívülről elérhető-e a peer port.": "Le démon demande au service de Transmission si le port pair est accessible depuis Internet.",
+    "Nyitva": "Ouvert",
+    "Zárva": "Fermé",
+    "Tesztelés": "Tester",
     // Issue #86: menus, details position, destination picker
     "Mappa kiválasztása a csatolt megosztáson": "Choisir un dossier sur le partage monté",
     "Ez a mappa nincs a szerver útvonal-hozzárendelései között.": "Ce dossier n’est couvert par aucune correspondance de chemins du serveur.",

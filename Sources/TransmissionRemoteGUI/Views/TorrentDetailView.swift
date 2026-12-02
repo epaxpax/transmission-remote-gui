@@ -247,6 +247,9 @@ private struct FilesTab: View {
     /// Expanded folder ids per torrent; a torrent without an entry uses the default.
     @State private var expandedByTorrent: [String: Set<String>] = [:]
 
+    /// Selected file / folder rows (ids); the context menu acts on all of them.
+    @State private var selectedFiles: Set<String> = []
+
     /// Keep the last visible tree until the newly selected torrent has file metadata.
     @State private var lastLoadedTorrent: Torrent?
 
@@ -262,24 +265,31 @@ private struct FilesTab: View {
         let expanded = expandedByTorrent[torrentKey] ?? FileTree.defaultExpanded(roots)
         let canShowInFinder = TorrentRowMenu.isVisible(.showInFinder,
             hasPathMappings: !(model.selectedServer?.pathMappings ?? []).isEmpty)
+        let rows = FileTree.visibleRows(roots, expanded: expanded)
         // Keep the native list (and its background) alive while the next detail fetch is pending.
-        List(FileTree.visibleRows(roots, expanded: expanded)) { node in
-            FileTreeRow(node: node,
-                        isExpanded: expanded.contains(node.id),
-                        toggleExpanded: { toggleExpanded(node, current: expanded) },
-                        setWanted: { setWanted(node, wanted: $0) },
-                        setPriority: { setPriority(node, priority: $0) })
-                .contextMenu {
-                    if canShowInFinder && !isLoading {
-                        Button(loc("Megjelenítés a Finderben")) { showInFinder(node) }
-                    }
+        VStack(spacing: 0) {
+            FilesHeader()
+            List(rows, selection: $selectedFiles) { node in
+                FileTreeRow(node: node,
+                            isExpanded: expanded.contains(node.id),
+                            toggleExpanded: { toggleExpanded(node, current: expanded) },
+                            setWanted: { setWanted(node, wanted: $0) },
+                            setPriority: { setPriority(node, priority: $0) })
+                    .listRowInsets(EdgeInsets(top: 1, leading: 4, bottom: 1, trailing: 4))
+            }
+            .contextMenu(forSelectionType: String.self) { ids in
+                let targets = rows.filter { ids.contains($0.id) }
+                if !targets.isEmpty && !isLoading {
+                    filesMenu(targets, canShowInFinder: canShowInFinder)
                 }
+            }
+            .accessibilityIdentifier("files.list")
         }
-        .accessibilityIdentifier("files.list")
         .disabled(isLoading)
         .allowsHitTesting(!isLoading)
-        .onChange(of: torrent, initial: true) { _, updated in
+        .onChange(of: torrent, initial: true) { old, updated in
             if updated.files != nil { lastLoadedTorrent = updated }
+            if old.id != updated.id { selectedFiles = [] }
         }
         .overlay {
             if isLoading {
@@ -291,6 +301,30 @@ private struct FilesTab: View {
                     .accessibilityIdentifier("files.empty")
             }
         }
+    }
+
+    /// Download on/off and priority for every selected row (folders count with all their
+    /// files, each file once), plus Show in Finder for a single row.
+    @ViewBuilder
+    private func filesMenu(_ targets: [FileTreeNode], canShowInFinder: Bool) -> some View {
+        let indices = Array(Set(targets.flatMap(\.fileIndices))).sorted()
+        Button(loc("Letöltés bekapcsolása")) { apply(FileTree.wantedArgs(torrentID: torrent.id, indices: indices, wanted: true)) }
+        Button(loc("Kihagyás (nem tölti le)")) { apply(FileTree.wantedArgs(torrentID: torrent.id, indices: indices, wanted: false)) }
+        Divider()
+        Menu(loc("Prioritás")) {
+            Button(loc("Magas")) { apply(FileTree.priorityArgs(torrentID: torrent.id, indices: indices, priority: .high)) }
+            Button(loc("Normál")) { apply(FileTree.priorityArgs(torrentID: torrent.id, indices: indices, priority: .normal)) }
+            Button(loc("Alacsony")) { apply(FileTree.priorityArgs(torrentID: torrent.id, indices: indices, priority: .low)) }
+        }
+        if canShowInFinder, targets.count == 1, let node = targets.first {
+            Divider()
+            Button(loc("Megjelenítés a Finderben")) { showInFinder(node) }
+        }
+    }
+
+    private func apply(_ args: TorrentSetArgs) {
+        guard !isLoading else { return }
+        Task { await model.applyTorrentSet(args) }
     }
 
     private func toggleExpanded(_ node: FileTreeNode, current: Set<String>) {
@@ -317,6 +351,27 @@ private struct FilesTab: View {
         guard !isLoading, let serverID = model.selectedServerID else { return }
         let torrent = torrent
         Task { await model.showInFinder(torrent, entry: node.path, isFile: !node.isDirectory, serverID: serverID) }
+    }
+}
+
+/// Fixed widths of the Files tab's columns, shared by the header and the rows.
+private enum FilesColumns {
+    static let size: CGFloat = 72
+    static let done: CGFloat = 52
+    static let priority: CGFloat = 92
+}
+
+private struct FilesHeader: View {
+    var body: some View {
+        HStack(spacing: 6) {
+            Text(loc("Név")).frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 60)
+            Text(loc("Méret")).frame(width: FilesColumns.size, alignment: .trailing)
+            Text(loc("Kész")).frame(width: FilesColumns.done, alignment: .trailing)
+            Text(loc("Prioritás")).frame(width: FilesColumns.priority)
+        }
+        .font(.caption).foregroundStyle(.secondary)
+        .padding(.horizontal, 12).padding(.vertical, 4)
+        .accessibilityHidden(true)
     }
 }
 
@@ -361,19 +416,13 @@ private struct FileTreeRow: View {
                 .foregroundStyle(.secondary)
                 .frame(width: 16)
 
-            VStack(alignment: .leading, spacing: 2) {
-                Text(node.name).lineLimit(1).truncationMode(.middle).help(node.name)
-                HStack(spacing: 6) {
-                    Text(Format.size(node.length))
-                    Text(Format.percent(node.progress))
-                    if node.isDirectory {
-                        Text(node.fileIndices.count == 1 ? loc("1 fájl") : "\(node.fileIndices.count) " + loc("fájl"))
-                    }
-                }
-                .font(.caption).foregroundStyle(.secondary).lineLimit(1)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .layoutPriority(1)
+            Text(node.name).lineLimit(1).truncationMode(.middle).help(node.name)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .layoutPriority(1)
+            Text(Format.size(node.length))
+                .frame(width: FilesColumns.size, alignment: .trailing)
+            Text(Format.percent(node.progress))
+                .frame(width: FilesColumns.done, alignment: .trailing)
             if let priority = node.priority {
                 Picker("", selection: Binding(
                     get: { priority },
@@ -387,10 +436,14 @@ private struct FileTreeRow: View {
                     Text(loc("Magas")).tag(FileTreeNode.PriorityState.uniform(.high))
                 }
                 .labelsHidden()
-                .frame(width: 100)
+                .controlSize(.small)
+                .frame(width: FilesColumns.priority)
                 .accessibilityIdentifier("files.priority." + node.id)
+            } else {
+                Color.clear.frame(width: FilesColumns.priority, height: 1)
             }
         }
+        .font(.callout.monospacedDigit())
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("files.row." + node.id)
     }

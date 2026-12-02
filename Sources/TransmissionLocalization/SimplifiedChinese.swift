@@ -5,6 +5,18 @@
 /// Terminology follows the Simplified Chinese translation in the original transgui
 /// project where the concepts overlap.
 let simplifiedChineseStrings: [String: String] = [
+    // Issue #90: menu bar, port test, Files tab
+    "Letöltés bekapcsolása": "下载",
+    "Kihagyás (nem tölti le)": "跳过（不下载）",
+    "Prioritás": "优先级",
+    "Menüsor és Dock": "菜单栏和程序坞",
+    "Menüsor-ikon megjelenítése": "显示菜单栏图标",
+    "Legalább az egyik látszik, hogy az app mindig elérhető maradjon.": "至少保留其中一个，确保始终可以打开 App。",
+    "Port teszt": "端口测试",
+    "A daemon megkérdezi a Transmission port-ellenőrzőjét, hogy kívülről elérhető-e a peer port.": "守护进程会请求 Transmission 的端口检测服务，检查对等端口能否从外网访问。",
+    "Nyitva": "开放",
+    "Zárva": "关闭",
+    "Tesztelés": "测试",
     // Issue #86: menus, details position, destination picker
     "Mappa kiválasztása a csatolt megosztáson": "在已挂载的共享中选择文件夹",
     "Ez a mappa nincs a szerver útvonal-hozzárendelései között.": "此文件夹不在服务器的路径映射范围内。",

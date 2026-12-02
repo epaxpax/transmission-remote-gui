@@ -1,5 +1,17 @@
 /// Hungarian source keys → English UI strings.
 let englishStrings: [String: String] = [
+    // Issue #90: menu bar, port test, Files tab
+    "Letöltés bekapcsolása": "Download",
+    "Kihagyás (nem tölti le)": "Skip (don't download)",
+    "Prioritás": "Priority",
+    "Menüsor és Dock": "Menu Bar and Dock",
+    "Menüsor-ikon megjelenítése": "Show menu bar icon",
+    "Legalább az egyik látszik, hogy az app mindig elérhető maradjon.": "At least one of them stays visible, so the app is always reachable.",
+    "Port teszt": "Port test",
+    "A daemon megkérdezi a Transmission port-ellenőrzőjét, hogy kívülről elérhető-e a peer port.": "The daemon asks Transmission's port checker whether the peer port is reachable from the internet.",
+    "Nyitva": "Open",
+    "Zárva": "Closed",
+    "Tesztelés": "Test",
     // Issue #86: menus, details position, destination picker
     "Mappa kiválasztása a csatolt megosztáson": "Choose a folder on the mounted share",
     "Ez a mappa nincs a szerver útvonal-hozzárendelései között.": "This folder is not covered by the server's path mappings.",

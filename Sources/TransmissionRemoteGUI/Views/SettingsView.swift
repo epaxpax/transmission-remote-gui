@@ -8,23 +8,31 @@ import TransmissionLocalization
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
 
+    @State private var selection = "general"
+
     var body: some View {
-        TabView {
+        TabView(selection: $selection) {
             // General (language) — always available.
-            GeneralSettingsTab().tabItem { Label(loc("Általános"), systemImage: "gearshape") }
+            GeneralSettingsTab().tabItem { Label(loc("Általános"), systemImage: "gearshape") }.tag("general")
 
             // Server management — available without a connection (connecting starts here).
-            ServersSettingsTab().tabItem { Label(loc("Szerverek"), systemImage: "server.rack") }
+            ServersSettingsTab().tabItem { Label(loc("Szerverek"), systemImage: "server.rack") }.tag("servers")
 
             // The daemon's global settings — only with a live connection.
             if model.sessionInfo != nil {
-                SpeedSettingsTab().tabItem { Label(loc("Sebesség"), systemImage: "speedometer") }
-                PeerSettingsTab().tabItem { Label(loc("Peerek"), systemImage: "person.2") }
-                NetworkSettingsTab().tabItem { Label(loc("Hálózat"), systemImage: "network") }
-                QueueSettingsTab().tabItem { Label(loc("Sorok"), systemImage: "list.number") }
-                DownloadSettingsTab().tabItem { Label(loc("Letöltés"), systemImage: "arrow.down.circle") }
-                SeedingSettingsTab().tabItem { Label(loc("Seedelés"), systemImage: "arrow.up.circle") }
+                SpeedSettingsTab().tabItem { Label(loc("Sebesség"), systemImage: "speedometer") }.tag("speed")
+                PeerSettingsTab().tabItem { Label(loc("Peerek"), systemImage: "person.2") }.tag("peers")
+                NetworkSettingsTab().tabItem { Label(loc("Hálózat"), systemImage: "network") }.tag("network")
+                QueueSettingsTab().tabItem { Label(loc("Sorok"), systemImage: "list.number") }.tag("queue")
+                DownloadSettingsTab().tabItem { Label(loc("Letöltés"), systemImage: "arrow.down.circle") }.tag("download")
+                SeedingSettingsTab().tabItem { Label(loc("Seedelés"), systemImage: "arrow.up.circle") }.tag("seeding")
             }
+        }
+        // The Settings window's tab toolbar does not pick up tabs that appear later, so it is
+        // rebuilt when the connection comes or goes (the selected tab is kept, when it exists).
+        .id(model.sessionInfo != nil)
+        .onChange(of: model.sessionInfo != nil) { _, connected in
+            if !connected, !["general", "servers"].contains(selection) { selection = "servers" }
         }
     }
 }
@@ -56,6 +64,16 @@ private struct GeneralSettingsTab: View {
                 }
             }
             .pickerStyle(.inline)
+
+            Section(loc("Menüsor és Dock")) {
+                Toggle(loc("Menüsor-ikon megjelenítése"), isOn: $model.showMenuBarItem)
+                    .accessibilityIdentifier("settings.showMenuBarItem")
+                Toggle(loc("Dock-ikon megjelenítése"), isOn: $model.showDockIcon)
+                    .disabled(!model.showMenuBarItem)
+                    .accessibilityIdentifier("settings.showDockIcon")
+                Text(loc("Legalább az egyik látszik, hogy az app mindig elérhető maradjon."))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
 
             Section(loc("Frissítések")) {
                 HStack {
@@ -368,6 +386,9 @@ private struct PeerSettingsTab: View {
                         .frame(width: 80).multilineTextAlignment(.trailing).labelsHidden()
                         .disabled(model.sessionInfo?.peerPortRandomOnStart ?? false)
                 }
+                SettingRow(title: "Port teszt", description: "A daemon megkérdezi a Transmission port-ellenőrzőjét, hogy kívülről elérhető-e a peer port.") {
+                    PortTestControl()
+                }
                 SettingRow(title: "Véletlen port induláskor", description: "A daemon minden indításkor véletlen portot választ (a fenti fix érték helyett).") {
                     Toggle("", isOn: b.bool(\.peerPortRandomOnStart) { $0.peerPortRandomOnStart = $1 }).labelsHidden()
                 }
@@ -623,6 +644,36 @@ private struct DaySelector: View {
                 .tint(on ? .accentColor : .gray)
                 .frame(minWidth: 26)
             }
+        }
+    }
+}
+
+/// "Test port" button with its last result (open / closed), next to the peer port.
+private struct PortTestControl: View {
+    @Environment(AppModel.self) private var model
+    @State private var running = false
+    @State private var result: Bool?
+
+    var body: some View {
+        HStack(spacing: 8) {
+            if running {
+                ProgressView().controlSize(.small)
+            } else if let result {
+                Label(result ? loc("Nyitva") : loc("Zárva"),
+                      systemImage: result ? "checkmark.circle.fill" : "xmark.circle.fill")
+                    .foregroundStyle(result ? .green : .red)
+                    .accessibilityIdentifier("settings.portTest.result")
+            }
+            Button(loc("Tesztelés")) {
+                running = true
+                result = nil
+                Task {
+                    result = await model.testPeerPort()
+                    running = false
+                }
+            }
+            .disabled(running || !model.isConnected)
+            .accessibilityIdentifier("settings.portTest")
         }
     }
 }
