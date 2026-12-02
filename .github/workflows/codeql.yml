@@ -1,41 +1,89 @@
 name: CodeQL
 
+# On pull requests (before merge, new alerts only) and weekly on main (baseline + newly
+# published queries for existing code). A PR without code changes passes on a Linux runner,
+# so the required check never waits for a macOS job it does not need.
 on:
-  push:
-    branches: [main]
-    paths: ["Sources/**", "Package.swift", "Package.resolved", ".github/workflows/codeql.yml"]
+  pull_request:
   schedule:
     - cron: "27 4 * * 1"
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 concurrency:
   group: codeql-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Code changed
+        id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PATTERN: '^(Sources/|Package\.swift$|Package\.resolved$|\.github/workflows/codeql\.yml$)'
+        run: |
+          if [ "$EVENT" != pull_request ]; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          files=$(git diff --name-only "$BASE_SHA...$HEAD_SHA")
+          echo "$files"
+          if echo "$files" | grep -qE "$PATTERN"; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "code=false" >> "$GITHUB_OUTPUT"
+          fi
+
   analyze:
     name: Analyze (Swift)
-    runs-on: macos-26
+    needs: changes
+    if: ${{ !cancelled() }}
+    runs-on: ${{ (needs.changes.result != 'success' || needs.changes.outputs.code == 'true') && 'macos-26' || 'ubuntu-latest' }}
+    timeout-minutes: 45
     permissions:
       security-events: write
       actions: read
       contents: read
+    env:
+      RUN: ${{ needs.changes.result != 'success' || needs.changes.outputs.code == 'true' }}
     steps:
+      - name: No code changes
+        if: env.RUN != 'true'
+        run: echo "No Swift sources changed, CodeQL analysis skipped."
+
       - name: Checkout
+        if: env.RUN == 'true'
         uses: actions/checkout@v7
 
       - name: Select Xcode 26
+        if: env.RUN == 'true'
         run: sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
 
       - name: Initialize CodeQL
+        if: env.RUN == 'true'
         uses: github/codeql-action/init@v4
         with:
           languages: swift
 
       - name: Build
+        if: env.RUN == 'true'
         run: swift build
 
       - name: Perform CodeQL Analysis
+        if: env.RUN == 'true'
         uses: github/codeql-action/analyze@v4
         with:
           category: "/language:swift"
