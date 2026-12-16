@@ -418,6 +418,8 @@ let englishStrings: [String: String] = [
     "A torrent hozzáadva, de a címkéket nem sikerült beállítani:": "The torrent was added, but its labels could not be set:",
     "Új címke…": "New label…",
     "Összes címke": "All Labels",
+    "Címke nélkül": "Unlabeled",
+    "Összes címke eltávolítása": "Remove All Labels",
     "Új címke": "New label",
     "Hozzáad": "Add",
     // mTLS client certificate

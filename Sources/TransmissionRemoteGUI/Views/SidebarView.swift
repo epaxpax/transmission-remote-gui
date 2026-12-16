@@ -52,19 +52,34 @@ struct SidebarView: View {
             // Value filters — each section only appears when it can actually narrow the list.
             // They combine with the status filter above and with each other.
             if !model.labelGroups.isEmpty || model.labelFilter != nil {
-                groupSection("Címkék", expanded: $labelsExpanded, allTitle: "Összes címke", idPrefix: "label", icon: "tag", entries: model.labelGroups, selection: $model.labelFilter)
+                groupSection("Címkék", expanded: $labelsExpanded, allTitle: "Összes címke", idPrefix: "label", icon: "tag",
+                             entries: model.labelGroups, selection: labelSelection,
+                             extraSelected: model.labelFilter == .unlabeled) {
+                    // Torrents without any label. Clicking it again switches the filter off.
+                    groupRow(loc("Címke nélkül"), icon: "tag.slash", count: model.unlabeledCount,
+                             selected: model.labelFilter == .unlabeled, id: "sidebar.labelUnlabeled") {
+                        model.labelFilter = model.labelFilter == .unlabeled ? nil : .unlabeled
+                    }
+                }
             }
             if !model.trackerGroups.isEmpty || model.trackerFilter != nil {
                 groupSection("Trackerek", expanded: $trackersExpanded, allTitle: "Összes tracker", idPrefix: "tracker", icon: "antenna.radiowaves.left.and.right",
-                             entries: model.trackerGroups, selection: $model.trackerFilter)
+                             entries: model.trackerGroups, selection: $model.trackerFilter) { EmptyView() }
             }
             if model.folderGroups.count > 1 || model.folderFilter != nil {
                 let titles = SidebarGroups.folderTitles(model.folderGroups.map(\.value))
                 groupSection("Mappák", expanded: $foldersExpanded, allTitle: "Összes mappa", idPrefix: "folder", icon: "folder", entries: model.folderGroups,
-                             selection: $model.folderFilter, title: { titles[$0] ?? $0 }, help: { $0 })
+                             selection: $model.folderFilter, title: { titles[$0] ?? $0 }, help: { $0 }) { EmptyView() }
             }
         }
         .listStyle(.sidebar)
+    }
+
+    /// The label filter seen as a single label value; "Unlabeled" has its own row, so it
+    /// reads as no value here and only a label choice writes back.
+    private var labelSelection: Binding<String?> {
+        Binding(get: { model.labelFilter?.label },
+                set: { value in model.labelFilter = value.map { LabelFilter.label($0) } })
     }
 
     /// One value-filter section. Its first row ("All …") clears the filter; clicking the
@@ -72,19 +87,23 @@ struct SidebarView: View {
     /// stays listed (count 0), so the filter can always be switched off from where it was
     /// switched on.
     @ViewBuilder
-    private func groupSection(_ header: String, expanded: Binding<Bool>, allTitle: String, idPrefix: String, icon: String,
+    private func groupSection<Extra: View>(_ header: String, expanded: Binding<Bool>, allTitle: String, idPrefix: String, icon: String,
                               entries: [SidebarGroups.Entry],
                               selection: Binding<String?>,
                               title: @escaping (String) -> String = { $0 },
-                              help: @escaping (String) -> String? = { _ in nil }) -> some View {
+                              help: @escaping (String) -> String? = { _ in nil },
+                              extraSelected: Bool = false,
+                              @ViewBuilder extraRows: () -> Extra) -> some View {
         let rows = selection.wrappedValue.map { sel in
             entries.contains { $0.value == sel } ? entries : entries + [SidebarGroups.Entry(value: sel, count: 0)]
         } ?? entries
+        let extra = extraRows()
         Section(isExpanded: expanded) {
-            groupRow(loc(allTitle), icon: icon, count: model.count(for: .all), selected: selection.wrappedValue == nil,
+            groupRow(loc(allTitle), icon: icon, count: model.count(for: .all), selected: selection.wrappedValue == nil && !extraSelected,
                      id: "sidebar.\(idPrefix)All") {
                 selection.wrappedValue = nil
             }
+            extra
             ForEach(rows, id: \.value) { entry in
                 groupRow(title(entry.value), icon: icon, count: entry.count,
                          selected: selection.wrappedValue == entry.value,

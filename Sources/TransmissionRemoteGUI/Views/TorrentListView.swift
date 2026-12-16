@@ -38,6 +38,7 @@ struct TorrentListView: View {
                         labelsSupported: model.labelsSupported,
                         labelChoices: model.labelGroups.map(\.value),
                         onEditLabels: { id, edit in Task { await model.editLabels(torrentID: id, edit) } },
+                        onLabelEdit: { edit, ids in Task { await model.editLabels(edit, torrentIDs: ids) } },
                         onCommand: handle
                     )
                 }

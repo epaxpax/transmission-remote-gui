@@ -220,6 +220,18 @@ await t.test("Label groups count torrents per label") {
     try t.expectEqual(groups, [.init(value: "hd", count: 1), .init(value: "tv", count: 2)])
 }
 
+await t.test("Label filter: one label, or torrents without any") {
+    let tagged = mkTracked(1, labels: ["tv"]), empty = mkTracked(2, labels: []), missing = mkTracked(3)
+    try t.expect(LabelFilter.label("tv").matches(tagged), "label matches")
+    try t.expect(!LabelFilter.label("tv").matches(empty), "label needs the label")
+    try t.expect(!LabelFilter.unlabeled.matches(tagged), "labelled is not unlabeled")
+    try t.expect(LabelFilter.unlabeled.matches(empty), "empty list is unlabeled")
+    try t.expect(LabelFilter.unlabeled.matches(missing), "missing field is unlabeled")
+    try t.expectEqual(SidebarGroups.unlabeledCount([tagged, empty, missing]), 2)
+    try t.expectEqual(LabelFilter.label("tv").label, "tv")
+    try t.expectEqual(LabelFilter.unlabeled.label, nil)
+}
+
 print("\nUpdate check / usage ping")
 
 await t.test("AppVersion compares numerically, component by component") {
