@@ -83,6 +83,24 @@ final class LabelPickerCell: NSTableCellView {
     }
 
     @objc private func createLabel() {
+        guard let label = NewLabelPrompt.run() else { return }
+        apply { TorrentLabels.adding(label, to: $0) }
+    }
+
+    /// The edit is shown right away and handed on as a transform, so the model applies it
+    /// to the torrent's current labels rather than to this cell's possibly stale copy.
+    private func apply(_ edit: @escaping ([String]) -> [String]) {
+        labels = edit(labels)
+        updateTitle()
+        onEdit(edit)
+    }
+}
+
+/// Asks for a new label name; nil when cancelled or left empty. Shared by the label cell
+/// and the list's context menu.
+@MainActor
+enum NewLabelPrompt {
+    static func run() -> String? {
         let alert = NSAlert()
         alert.messageText = loc("Új címke")
         let input = NSTextField(frame: NSRect(x: 0, y: 0, width: 240, height: 24))
@@ -92,23 +110,12 @@ final class LabelPickerCell: NSTableCellView {
         alert.addButton(withTitle: loc("Mégse"))
         while true {
             alert.window.initialFirstResponder = input
-            guard alert.runModal() == .alertFirstButtonReturn else { return }
+            guard alert.runModal() == .alertFirstButtonReturn else { return nil }
             switch TorrentLabels.problem(with: input.stringValue) {
-            case .empty: return
+            case .empty: return nil
             case .containsComma: alert.informativeText = loc("A címke nem tartalmazhat vesszőt.")
-            case nil:
-                let label = TorrentLabels.normalized(input.stringValue)
-                apply { TorrentLabels.adding(label, to: $0) }
-                return
+            case nil: return TorrentLabels.normalized(input.stringValue)
             }
         }
-    }
-
-    /// The edit is shown right away and handed on as a transform, so the model applies it
-    /// to the torrent's current labels rather than to this cell's possibly stale copy.
-    private func apply(_ edit: @escaping ([String]) -> [String]) {
-        labels = edit(labels)
-        updateTitle()
-        onEdit(edit)
     }
 }

@@ -34,9 +34,9 @@
 - Add or remove trackers of a torrent from the Trackers tab (Transmission 3.00 and 4.x; tiers preserved)
 - Sequential streaming download (Transmission 4.1+) — watch media while downloading
 - RSS auto-download with title-match text/regex rules and dedup
-- Sidebar filters by status, tracker, download folder and label (with counts, combinable; "All …" rows clear a section)
+- Sidebar filters by status, tracker, download folder and label (with counts, combinable; "All …" rows clear a section; an "Unlabeled" row lists torrents without labels)
 - Per-server watch folder: .torrent files dropped in a local folder are added to that server automatically
-- Label pickers when adding a torrent, in the list column and in the details pane
+- Label pickers when adding a torrent, in the list column and in the details pane, plus a right-click Labels submenu that adds / removes labels on the whole selection
 - Plain HTTP or HTTPS per server, with a warning when a password would cross the internet unencrypted
 - Light / Dark / System appearance setting; the details panel collapses when nothing is selected
 - Universal binary: runs natively on Apple Silicon and Intel Macs
