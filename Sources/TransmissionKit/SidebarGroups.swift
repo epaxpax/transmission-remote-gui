@@ -23,6 +23,11 @@ public enum SidebarGroups {
         group(torrents) { $0.labels ?? [] }
     }
 
+    /// Number of torrents without any label (the sidebar's "Unlabeled" row).
+    public static func unlabeledCount(_ torrents: [Torrent]) -> Int {
+        torrents.filter(LabelFilter.unlabeled.matches).count
+    }
+
     /// `/data/tv/` and `/data/tv` are the same folder; an empty path is no folder.
     public static func folderKey(_ dir: String?) -> String? {
         guard var dir, !dir.isEmpty else { return nil }
@@ -54,5 +59,25 @@ public enum SidebarGroups {
         }
         return counts.map { Entry(value: $0.key, count: $0.value) }
             .sorted { $0.value.localizedStandardCompare($1.value) == .orderedAscending }
+    }
+}
+
+/// The sidebar's label filter: one label, or the torrents that carry none.
+/// An enum rather than a sentinel string, so no real label name can collide with "unlabeled".
+public enum LabelFilter: Hashable, Sendable {
+    case label(String)
+    case unlabeled
+
+    public var label: String? {
+        if case .label(let value) = self { return value }
+        return nil
+    }
+
+    public func matches(_ torrent: Torrent) -> Bool {
+        let labels = torrent.labels ?? []
+        switch self {
+        case .label(let value): return labels.contains(value)
+        case .unlabeled: return labels.isEmpty
+        }
     }
 }

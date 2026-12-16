@@ -42,6 +42,8 @@ final class AppModel {
     private(set) var trackerGroups: [SidebarGroups.Entry] = []
     private(set) var folderGroups: [SidebarGroups.Entry] = []
     private(set) var labelGroups: [SidebarGroups.Entry] = []
+    /// Torrents without any label — the count on the sidebar's "Unlabeled" row.
+    private(set) var unlabeledCount = 0
     /// Trackers per torrent id, fetched apart from the list poll (see `mergeTrackers`).
     private var trackersByID: [Int: (trackers: [Tracker], stats: [TrackerStat])] = [:]
     private var trackerRevision = 0
@@ -68,8 +70,9 @@ final class AppModel {
     }
     var filter: TorrentFilter = .all { didSet { recomputeDisplayed() } }
     var searchText: String = "" { didSet { recomputeDisplayed() } }
-    /// Optional label (category) filter, chosen in the sidebar. nil = no label filter.
-    var labelFilter: String? { didSet { recomputeDisplayed() } }
+    /// Optional label (category) filter, chosen in the sidebar: one label or "Unlabeled".
+    /// nil = no label filter.
+    var labelFilter: LabelFilter? { didSet { recomputeDisplayed() } }
     /// Optional tracker-host filter (e.g. "tracker.example.org"). nil = no tracker filter.
     var trackerFilter: String? { didSet { recomputeDisplayed() } }
     /// Optional download-folder filter (a `SidebarGroups.folderKey`). nil = no folder filter.
@@ -268,7 +271,7 @@ final class AppModel {
         let query = searchText.trimmingCharacters(in: .whitespaces).lowercased()
         let filtered = torrents.filter { torrent in
             guard filter.matches(torrent) else { return false }
-            if let label = labelFilter, !(torrent.labels ?? []).contains(label) { return false }
+            if let wanted = labelFilter, !wanted.matches(torrent) { return false }
             if let tracker = trackerFilter, !torrent.trackerHosts.contains(tracker) { return false }
             if let folder = folderFilter, !SidebarGroups.matchesFolder(torrent, folder) { return false }
             guard !query.isEmpty else { return true }
@@ -288,6 +291,7 @@ final class AppModel {
         trackerGroups = SidebarGroups.trackers(torrents)
         folderGroups = SidebarGroups.folders(torrents)
         labelGroups = SidebarGroups.labels(torrents)
+        unlabeledCount = SidebarGroups.unlabeledCount(torrents)
     }
 
     /// Number of peers (clients) currently connected across all torrents — relative to the
@@ -821,6 +825,15 @@ final class AppModel {
         let updated = edit(current)
         guard updated != current else { return }
         await setLabels(updated, ids: .ids([.id(torrentID)]))
+    }
+
+    /// Applies a label edit from the list's context menu to several torrents. Goes through
+    /// the batch editor's path, which re-reads each torrent's labels right before writing.
+    func editLabels(_ edit: LabelEdit, torrentIDs: [Int]) async {
+        guard !torrentIDs.isEmpty else { return }
+        var edits = TorrentPropertyEdits()
+        edits.labels = edit
+        await applyProperties(edits, ids: .ids(torrentIDs.map { RPCIdentifier.id($0) }))
     }
 
     /// The batch property editor's current values for the given torrents.

@@ -17,6 +17,8 @@ struct TorrentTableView: NSViewRepresentable {
     var labelsSupported = false
     var labelChoices: [String] = []
     var onEditLabels: (Int, @escaping ([String]) -> [String]) -> Void = { _, _ in }
+    /// A label edit chosen in the context menu's Labels submenu, for the targeted torrents.
+    var onLabelEdit: (LabelEdit, [Int]) -> Void = { _, _ in }
     /// Invoked when a context-menu command is chosen. The targeted torrents are captured
     /// when the menu opens, so the command never depends on the selection binding having
     /// propagated back to SwiftUI in the meantime.
@@ -222,6 +224,11 @@ struct TorrentTableView: NSViewRepresentable {
         private var menuTargets: [Torrent] = []
         private var menuServerID: UUID?
         private lazy var rowMenu: NSMenu = Self.makeRowMenu(target: self)
+        /// The "Labels" submenu item; its contents are rebuilt for the targets on every open.
+        private var labelsMenuItem: NSMenuItem? {
+            rowMenu.items.first { $0.identifier == Self.labelsItemID }
+        }
+        private static let labelsItemID = NSUserInterfaceItemIdentifier("rowMenu.labels")
 
         init(_ parent: TorrentTableView) { self.parent = parent }
 
@@ -255,12 +262,72 @@ struct TorrentTableView: NSViewRepresentable {
                 item.isHidden = !TorrentRowMenu.isVisible(command, hasPathMappings: parent.hasPathMappings)
                 previousHidden = item.isHidden
             }
+            if let labelsItem = labelsMenuItem {
+                labelsItem.title = loc("Címkék")
+                labelsItem.isHidden = !parent.labelsSupported   // labels need Transmission 3.00+
+                labelsItem.submenu = makeLabelsMenu(for: menuTargets)
+            }
             return rowMenu
         }
 
         @objc func menuCommandSelected(_ sender: NSMenuItem) {
             guard let command = sender.representedObject as? TorrentRowCommand else { return }
             parent.onCommand(command, menuTargets, menuServerID)
+        }
+
+        // MARK: Labels submenu
+
+        /// Every known label with a checkmark (all targets have it), a dash (some do) or
+        /// nothing, then "Remove All Labels" and "New Label…".
+        private func makeLabelsMenu(for targets: [Torrent]) -> NSMenu {
+            let menu = NSMenu()
+            menu.autoenablesItems = false
+            let lists = targets.map { $0.labels ?? [] }
+            let choices = TorrentLabels.choices(parent.labelChoices, including: lists.flatMap { $0 })
+                .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+            for label in choices {
+                let item = NSMenuItem(title: label, action: #selector(toggleLabel(_:)), keyEquivalent: "")
+                item.target = self
+                item.representedObject = label
+                switch TorrentLabels.coverage(of: label, in: lists) {
+                case .all: item.state = .on
+                case .some: item.state = .mixed
+                case .none: item.state = .off
+                }
+                item.setAccessibilityIdentifier("rowMenu.labels.\(label)")
+                menu.addItem(item)
+            }
+            if !choices.isEmpty { menu.addItem(.separator()) }
+            let clear = NSMenuItem(title: loc("Összes címke eltávolítása"), action: #selector(clearLabels), keyEquivalent: "")
+            clear.target = self
+            clear.isEnabled = lists.contains { !$0.isEmpty }
+            clear.setAccessibilityIdentifier("rowMenu.labels.clear")
+            menu.addItem(clear)
+            let create = NSMenuItem(title: loc("Új címke…"), action: #selector(createLabel), keyEquivalent: "")
+            create.target = self
+            create.setAccessibilityIdentifier("rowMenu.labels.new")
+            menu.addItem(create)
+            return menu
+        }
+
+        @objc private func toggleLabel(_ sender: NSMenuItem) {
+            guard let label = sender.representedObject as? String else { return }
+            sendLabelEdit(TorrentLabels.toggleEdit(label, in: menuTargets.map { $0.labels ?? [] }))
+        }
+
+        @objc private func clearLabels() {
+            sendLabelEdit(.replace([]))
+        }
+
+        @objc private func createLabel() {
+            // Captured first: the prompt is modal, and a poll may land while it is up.
+            let ids = menuTargets.map(\.id)
+            guard let label = NewLabelPrompt.run() else { return }
+            parent.onLabelEdit(.modify(add: [label], remove: []), ids)
+        }
+
+        private func sendLabelEdit(_ edit: LabelEdit) {
+            parent.onLabelEdit(edit, menuTargets.map(\.id))
         }
 
         /// Builds the menu from `TorrentRowMenu.layout`, so a command can never be
@@ -276,6 +343,13 @@ struct TorrentTableView: NSViewRepresentable {
                 item.representedObject = entry.command
                 item.setAccessibilityIdentifier("rowMenu." + entry.command.rawValue)
                 menu.addItem(item)
+                if entry.command == TorrentRowMenu.labelsSubmenuAfter {
+                    // Labels are edited in place from a submenu, filled in when the menu opens.
+                    let labels = NSMenuItem(title: loc("Címkék"), action: nil, keyEquivalent: "")
+                    labels.identifier = labelsItemID
+                    labels.setAccessibilityIdentifier("rowMenu.labels")
+                    menu.addItem(labels)
+                }
                 if entry.separatorAfter { menu.addItem(.separator()) }
             }
             return menu

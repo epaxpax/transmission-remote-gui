@@ -57,6 +57,10 @@ public enum TorrentRowMenu {
         Entry(command: .removeWithData, titleKey: "Törlés az adatokkal együtt", separatorAfter: false),
     ]
 
+    /// The "Labels" submenu (not a command: its items are the labels themselves) goes right
+    /// after this entry, in the same group.
+    public static let labelsSubmenuAfter: TorrentRowCommand = .editProperties
+
     /// The rows a right-click should act on.
     ///
     /// Standard macOS behaviour: clicking inside the selection acts on the whole selection,
