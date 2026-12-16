@@ -281,6 +281,25 @@ extension TorrentLabels {
         return present ? apply(.modify(add: [], remove: [label]), to: labels) : adding(label, to: labels)
     }
 
+    /// How many of the given torrents' label lists carry `label` (case-insensitive), for
+    /// a checkmark / mixed / empty menu state.
+    public enum Coverage: Equatable, Sendable { case all, some, none }
+
+    public static func coverage(of label: String, in lists: [[String]]) -> Coverage {
+        let key = label.lowercased()
+        let hits = lists.filter { $0.contains { $0.lowercased() == key } }.count
+        if hits == 0 { return .none }
+        return hits == lists.count ? .all : .some
+    }
+
+    /// The edit a click on `label` makes across several torrents: remove it when every
+    /// torrent has it, otherwise add it to the ones that lack it (like Finder tags).
+    public static func toggleEdit(_ label: String, in lists: [[String]]) -> LabelEdit {
+        coverage(of: label, in: lists) == .all
+            ? .modify(add: [], remove: [label])
+            : .modify(add: [normalized(label)], remove: [])
+    }
+
     /// Known labels plus the given extras (e.g. ones just created), without duplicates.
     public static func choices(_ known: [String], including extra: [String]) -> [String] {
         apply(.replace(known + extra), to: [])

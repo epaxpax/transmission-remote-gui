@@ -404,6 +404,8 @@ let simplifiedChineseStrings: [String: String] = [
     "A torrent hozzáadva, de a címkéket nem sikerült beállítani:": "种子已添加，但无法设置其标签：",
     "Új címke…": "新建标签…",
     "Összes címke": "全部标签",
+    "Címke nélkül": "未加标签",
+    "Összes címke eltávolítása": "移除所有标签",
     "Új címke": "新标签",
     "Hozzáad": "添加",
     "Kliens-tanúsítvány (mTLS, opcionális)": "客户端证书（可选 mTLS）",

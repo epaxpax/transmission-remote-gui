@@ -234,6 +234,19 @@ func testTorrentProperties(_ t: TestHarness) async {
         try t.expectEqual(TorrentLabels.choices(["a", "b"], including: ["B", "new"]), ["a", "b", "new"])
     }
 
+    await t.test("Label coverage and toggle across several torrents (Labels submenu)") {
+        let lists = [["TV", "hd"], ["tv"], []]
+        try t.expectEqual(TorrentLabels.coverage(of: "tv", in: lists), .some)
+        try t.expectEqual(TorrentLabels.coverage(of: "tv", in: Array(lists.prefix(2))), .all)
+        try t.expectEqual(TorrentLabels.coverage(of: "x", in: lists), TorrentLabels.Coverage.none)
+        try t.expectEqual(TorrentLabels.toggleEdit("tv", in: lists), .modify(add: ["tv"], remove: []))
+        try t.expectEqual(TorrentLabels.toggleEdit("tv", in: Array(lists.prefix(2))), .modify(add: [], remove: ["tv"]))
+    }
+
+    await t.test("Labels submenu is anchored to a command in the row menu layout") {
+        try t.expect(TorrentRowMenu.layout.contains { $0.command == TorrentRowMenu.labelsSubmenuAfter }, "anchor in layout")
+    }
+
     await t.test("Properties is a context-menu command for any selection") {
         try t.expect(TorrentRowMenu.isEnabled(.editProperties, for: [Torrent(id: 1), Torrent(id: 2)]), "multi")
         try t.expect(!TorrentRowMenu.isEnabled(.editProperties, for: []), "no target")

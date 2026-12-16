@@ -442,6 +442,8 @@ let frenchStrings: [String: String] = [
     "A torrent hozzáadva, de a címkéket nem sikerült beállítani:": "Le torrent a été ajouté, mais ses étiquettes n'ont pas pu être définies :",
     "Új címke…": "Nouvelle étiquette…",
     "Összes címke": "Toutes les étiquettes",
+    "Címke nélkül": "Sans étiquette",
+    "Összes címke eltávolítása": "Supprimer toutes les étiquettes",
     "Új címke": "Nouvelle étiquette",
     "Hozzáad": "Ajouter",
 
