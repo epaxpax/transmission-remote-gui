@@ -32,6 +32,7 @@ tiszta lapról írt macOS-újragondolása.
 - **Figyelt mappa** — A Beállítások → Szerverek → Szerkesztés → Figyelt mappa lapon szerverenként egy helyi mappa választható. Az app futás közben elküldi a még feldolgozatlan `.torrent` fájlokat az adott szerverre, amely az alapértelmezett letöltési mappát használja. A szerver visszaigazolása után a fájl `.torrent.added` végződést kap. A démon által sérültként elutasított fájlok `.torrent.invalid` végződést kapnak. A 10 MB-nál nagyobb fájlokat az app kihagyja, a fájlrendszerhibák pedig a Figyelt mappa lapon jelennek meg.
 - **HTTP vagy HTTPS** szerverenként — sima HTTP-vel bármilyen hosztnév elérhető, nem csak a helyi hálózat; a szerver-szerkesztő figyelmeztet, ha a jelszó titkosítatlanul menne át az interneten
 - **mTLS kliens-tanúsítvány** hitelesítés (opcionális `.p12` szerverenként) olyan reverse proxyhoz, ami megköveteli
+- **JSON-RPC 2.0** a Transmission 4.1+ verzióival — automatikusan felismerve, régebbi daemonnal a klasszikus protokoll; a Beállítások → Szerverek → Szerkesztés → RPC protokoll alatt bármelyik rögzíthető
 - **Sebesség-grafikon** — élő mini-chart a sidebarban, részletes **Statisztika panel**, és Stats-szerű **menüsor-popover**. A szűrőlista az állapotsáv felett görgethető, ezért a hosszú trackerlista nem takarja el a kapcsolat adatait és a grafikont.
 - **Sorrendi („streaming") letöltés** (Transmission 4.1+) — a darabok sorrendben töltődnek, így a média nézhető letöltés közben; hivatalos GUI/Web UI még nem tudja
 - **Több szerver**, kezelés a Beállításokban; a jelszó a **Keychain**ben; **induláskori auto-connect** a legutóbbi szerverhez
@@ -76,15 +77,19 @@ Az app a Transmission-daemonnal (daemonokkal) beszél, és csak beleegyezéssel 
 
 | Réteg | Tartalom |
 |-------|----------|
-| `TransmissionKit` | UI-független mag: `RPCClient` (409 handshake, basic auth), Codable modellek, tipizált RPC-wrapperek, formázók. Tesztelhető daemon nélkül. |
+| `TransmissionKit` | UI-független mag: `RPCClient` (409 handshake, basic auth, klasszikus és JSON-RPC 2.0 protokoll), Codable modellek, tipizált RPC-wrapperek, formázók. Tesztelhető daemon nélkül. |
 | `TransmissionLocalization` | UI-független nyelvi csomagok, nyelvválasztás, tartalék fordítás és nyelvi beállítás. |
 | `TransmissionRemoteGUI` | SwiftUI app: `AppModel` (`@Observable`), `NavigationSplitView` + inspector, tray, beállítások. |
 | `KitTests` | Önálló teszt-futtató (a CLT toolchainben nincs XCTest). |
 | `LocalizationTests` | Fordítási lefedettség, nyelvválasztás, mentés és állapotformázás tesztjei. |
 
-A kliens a **klasszikus** Transmission RPC protokollra céloz
-(`{"method":"torrent-get","arguments":{…},"tag":N}`, camelCase mezők), amelyet a Transmission
-3.x és 4.0.x használ (a 4.1+ daemonok visszafelé kompatibilisen szintén).
+A kliens mindkét Transmission RPC protokollt beszéli. A **klasszikussal** indul
+(`{"method":"torrent-get","arguments":{…},"tag":N}`, camelCase/kebab-case mezők), amelyet minden
+3.x-től kezdődő daemon ért, és **JSON-RPC 2.0**-ra vált
+(`{"jsonrpc":"2.0","method":"torrent_get","params":{…},"id":N}`, snake_case mezők), amint a
+daemon 6.0.0 vagy újabb RPC-verziót jelez (Transmission 4.1+) a 409-es handshake
+`X-Transmission-Rpc-Version` fejlécében vagy a `session-get` válaszában. A protokoll
+szerverenként rögzíthető is.
 
 ## Követelmények
 
@@ -164,10 +169,6 @@ brew install transmission-cli
 transmission-daemon --foreground --port 9091
 # majd az appban: Beállítások (⌘,) → Szerverek → +  →  127.0.0.1 : 9091
 ```
-
-## Későbbi lehetőségek
-
-- JSON-RPC 2.0 (Transmission 4.1+) támogatás
 
 ## Közreműködők
 
