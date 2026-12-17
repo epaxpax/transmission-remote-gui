@@ -24,6 +24,8 @@ public struct SessionInfo: Codable, Hashable, Sendable {
     // Daemon
     public var version: String?
     public var rpcVersion: Int?
+    /// `rpc-version-semver` (Transmission 2.80+); "6.0.0" and up means JSON-RPC 2.0 support.
+    public var rpcVersionSemver: String?
 
     // Speed limits
     public var speedLimitDown: Int?
@@ -87,6 +89,7 @@ public struct SessionInfo: Codable, Hashable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case version
         case rpcVersion = "rpc-version"
+        case rpcVersionSemver = "rpc-version-semver"
         case speedLimitDown = "speed-limit-down"
         case speedLimitDownEnabled = "speed-limit-down-enabled"
         case speedLimitUp = "speed-limit-up"
