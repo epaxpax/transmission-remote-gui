@@ -22,6 +22,7 @@ struct ServerEditView: View {
     @State private var showCertImporter = false
     @State private var pathMappings: [PathMappingDraft] = []
     @State private var watchFolderPath = ""
+    @State private var rpcProtocol = RPCProtocol.automatic
     @State private var watchFolderCheck: (path: String, readable: Bool)?
     @State private var saveTask: Task<Void, Never>?
     /// Segmented switch instead of a `TabView`: on macOS 26 the tab titles of this sheet were
@@ -56,6 +57,13 @@ struct ServerEditView: View {
                 Slider(value: $refreshInterval, in: 1...30, step: 1)
                 Text("\(Int(refreshInterval)) \(loc("mp"))").monospacedDigit().frame(width: 48)
             }
+            Picker(loc("RPC protokoll"), selection: $rpcProtocol) {
+                Text(loc("Automatikus")).tag(RPCProtocol.automatic)
+                Text(loc("Klasszikus")).tag(RPCProtocol.legacy)
+                Text("JSON-RPC 2.0").tag(RPCProtocol.jsonRPC)
+            }
+            .accessibilityIdentifier("server.rpcProtocol")
+            .help(loc("Automatikus: Transmission 4.1-től JSON-RPC 2.0, régebbi daemonnál a klasszikus protokoll."))
             Section(loc("Kliens-tanúsítvány (mTLS, opcionális)")) {
                 HStack {
                     TextField(loc(".p12 fájl útvonala"), text: $clientCertPath)
@@ -135,6 +143,7 @@ struct ServerEditView: View {
         clientCertPassword = server.clientCertPassword ?? ""
         pathMappings = (server.pathMappings ?? []).map(PathMappingDraft.init)
         watchFolderPath = server.watchFolderPath ?? ""
+        rpcProtocol = server.rpcProtocol ?? .automatic
     }
 
     private var watchFolderTab: some View {
@@ -308,7 +317,8 @@ struct ServerEditView: View {
             clientCertPath: clientCertPath.isEmpty ? nil : clientCertPath,
             clientCertPassword: clientCertPassword.isEmpty ? nil : clientCertPassword,
             pathMappings: mappings.isEmpty ? nil : mappings,
-            watchFolderPath: savedWatchFolder
+            watchFolderPath: savedWatchFolder,
+            rpcProtocol: rpcProtocol == .automatic ? nil : rpcProtocol
         )
         model.addOrUpdate(server: config)
         // Connect to a new server right away.

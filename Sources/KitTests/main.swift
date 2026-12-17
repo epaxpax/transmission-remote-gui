@@ -1254,5 +1254,6 @@ await testTrackerEditing(t)
 await testWatchFolder(t)
 await testHostLocality(t)
 await testAppearance(t)
+await testJSONRPC(t)
 
 exit(Int32(t.summary()))

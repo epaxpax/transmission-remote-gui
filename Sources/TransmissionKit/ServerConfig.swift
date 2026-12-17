@@ -23,6 +23,8 @@ public struct ServerConfig: Codable, Identifiable, Hashable, Sendable {
     public var pathMappings: [PathMapping]?
     /// Optional local directory for automatic .torrent submission to this server.
     public var watchFolderPath: String?
+    /// Wire protocol; nil (older servers.json files) means `.automatic`.
+    public var rpcProtocol: RPCProtocol?
 
     public init(
         id: UUID = UUID(),
@@ -37,7 +39,8 @@ public struct ServerConfig: Codable, Identifiable, Hashable, Sendable {
         clientCertPath: String? = nil,
         clientCertPassword: String? = nil,
         pathMappings: [PathMapping]? = nil,
-        watchFolderPath: String? = nil
+        watchFolderPath: String? = nil,
+        rpcProtocol: RPCProtocol? = nil
     ) {
         self.id = id
         self.name = name
@@ -52,6 +55,7 @@ public struct ServerConfig: Codable, Identifiable, Hashable, Sendable {
         self.clientCertPassword = clientCertPassword
         self.pathMappings = pathMappings
         self.watchFolderPath = watchFolderPath
+        self.rpcProtocol = rpcProtocol
     }
 
     /// The full RPC endpoint URL.
