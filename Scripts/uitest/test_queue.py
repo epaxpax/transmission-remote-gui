@@ -14,6 +14,7 @@ import threading
 import time
 
 sys.path.insert(0, os.path.dirname(__file__))
+import rpc_dialect
 import trgui_uitest as ui
 
 APP = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ui.ROOT, "dist", "Transmission Remote GUI.app")
@@ -33,7 +34,7 @@ failed = []
 class RecordingProxy(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
         body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
-        request = json.loads(body)
+        request = rpc_dialect.classic(json.loads(body))
         connection = http.client.HTTPConnection("127.0.0.1", ui.PORT, timeout=10)
         try:
             connection.request("POST", "/transmission/rpc", body, {
