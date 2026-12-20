@@ -15,6 +15,7 @@ import threading
 import time
 
 sys.path.insert(0, os.path.dirname(__file__))
+import rpc_dialect
 import trgui_uitest as ui
 
 APP = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ui.ROOT, "dist", "Transmission Remote GUI.app")
@@ -36,13 +37,14 @@ class RecordingProxy(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
         global reject_next
         body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
-        request = json.loads(body)
+        raw = json.loads(body)
+        request = rpc_dialect.classic(raw)
         args = request.get("arguments", {})
         writing = request["method"] == "torrent-set" and any(
             key in args for key in ("trackerAdd", "trackerRemove", "trackerList"))
         if writing and reject_next:
             reject_next = False
-            data = json.dumps({"result": "test rejection", "arguments": {}}).encode()
+            data = json.dumps(rpc_dialect.failure(raw, "test rejection")).encode()
             self.send_response(200)
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
