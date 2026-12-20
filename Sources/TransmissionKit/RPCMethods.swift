@@ -398,7 +398,9 @@ public extension RPCClient {
     }
 
     func sessionGet() async throws -> SessionInfo {
-        try await send(method: "session-get", arguments: EmptyArgs())
+        let info: SessionInfo = try await send(method: "session-get", arguments: EmptyArgs())
+        noteDaemonVersion(semver: info.rpcVersionSemver, rpcVersion: info.rpcVersion)
+        return info
     }
 
     /// Modify global settings. Only non-nil fields are sent.

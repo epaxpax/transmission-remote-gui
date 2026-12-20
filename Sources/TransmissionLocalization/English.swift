@@ -425,6 +425,10 @@ let englishStrings: [String: String] = [
     ".p12 fájl útvonala": ".p12 file path",
     "Tallózás…": "Browse…",
     "Tanúsítvány jelszava": "Certificate password",
+    "RPC protokoll": "RPC protocol",
+    "Automatikus": "Automatic",
+    "Klasszikus": "Classic",
+    "Automatikus: Transmission 4.1-től JSON-RPC 2.0, régebbi daemonnál a klasszikus protokoll.": "Automatic: JSON-RPC 2.0 from Transmission 4.1, the classic protocol with older daemons.",
     // RSS auto-downloader
     "RSS auto-letöltő": "RSS auto-downloader",
     "Automatikus letöltés bekapcsolása": "Enable automatic downloading",

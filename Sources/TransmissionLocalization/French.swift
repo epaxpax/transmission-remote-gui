@@ -450,6 +450,10 @@ let frenchStrings: [String: String] = [
     ".p12 fájl útvonala": "Chemin du fichier .p12",
     "Tallózás…": "Parcourir…",
     "Tanúsítvány jelszava": "Mot de passe du certificat",
+    "RPC protokoll": "Protocole RPC",
+    "Automatikus": "Automatique",
+    "Klasszikus": "Classique",
+    "Automatikus: Transmission 4.1-től JSON-RPC 2.0, régebbi daemonnál a klasszikus protokoll.": "Automatique : JSON-RPC 2.0 à partir de Transmission 4.1, le protocole classique avec les démons plus anciens.",
 
     // RSS
     "RSS auto-letöltő": "Téléchargement automatique RSS",

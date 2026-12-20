@@ -2,7 +2,8 @@
 `torrent-get` response asking for `peers`. The docker daemons have no swarm, and the suites
 must not join a real one — so the Peers tab gets its rows from here. The addresses belong to
 well-known public services (DNS resolvers, a university network), not to anyone's machine."""
-import http.server, json, threading, urllib.error, urllib.request
+import http.server, json, re, threading, urllib.error, urllib.request
+import rpc_dialect
 
 PEERS = [
     {"address": "193.6.1.1", "clientName": "Transmission 4.0.5", "progress": 1.0, "rateToClient": 131072, "rateToPeer": 0},
@@ -16,6 +17,8 @@ PEERS = [
 for p in PEERS:
     p.setdefault("flagStr", "D")
     p.setdefault("isEncrypted", False)
+# The same peers as a 4.1+ daemon spells them over JSON-RPC 2.0 (`clientName` → `client_name`).
+SNAKE_PEERS = [{re.sub("[A-Z]", lambda m: "_" + m[0].lower(), k): v for k, v in p.items()} for p in PEERS]
 
 
 def start(port, upstream):
@@ -33,10 +36,12 @@ def start(port, upstream):
                 extra = {"X-Transmission-Session-Id": e.headers.get("X-Transmission-Session-Id", "")}
             try:
                 asked = json.loads(body)
-                if asked.get("method") == "torrent-get" and "peers" in asked.get("arguments", {}).get("fields", []):
+                request = rpc_dialect.classic(asked)
+                if request.get("method") == "torrent-get" and "peers" in request.get("arguments", {}).get("fields", []):
                     resp = json.loads(data)
-                    for t in resp.get("arguments", {}).get("torrents", []):
-                        t["peers"] = PEERS
+                    jsonrpc = rpc_dialect.is_jsonrpc(asked)
+                    for t in resp.get("result" if jsonrpc else "arguments", {}).get("torrents", []):
+                        t["peers"] = SNAKE_PEERS if jsonrpc else PEERS
                     data = json.dumps(resp).encode()
             except ValueError:
                 pass

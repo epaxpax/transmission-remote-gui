@@ -42,6 +42,7 @@ classic [transgui](https://github.com/transmission-remote-gui/transgui) (Lazarus
 - **Watch folder** — In Settings → Servers → Edit → Watch Folder, choose one local folder per server. While the app is running, it submits unprocessed `.torrent` files in that folder to that server using its default download directory and renames files to `.torrent.added` once the server confirms receipt. Files the daemon rejects as corrupt are renamed to `.torrent.invalid`. Files larger than 10 MB are skipped, and the Watch Folder tab shows filesystem problems.
 - **HTTP or HTTPS** per server — plain HTTP works with any hostname, not just LAN addresses; the server editor warns when a password would cross the internet unencrypted
 - **mTLS client-certificate** authentication (optional `.p12` per server) for a reverse proxy that requires it
+- **JSON-RPC 2.0** with Transmission 4.1+ — detected automatically, with the classic protocol for older daemons; Settings → Servers → Edit → RPC protocol can pin either one
 - **Speed graph** — a live mini-chart in the sidebar, a detailed **Statistics panel**, and a Stats-style **menu-bar popover**
 - **Sequential ("streaming") download** (Transmission 4.1+) — pieces download in order so media can be watched while still downloading; no official GUI/Web UI exposes this yet
 - **Multiple servers**, managed in Settings; passwords stored in the **Keychain**; **auto-connect** to the last used server on launch
@@ -86,15 +87,19 @@ The app talks to your Transmission daemon(s) and, only with your consent or sett
 
 | Layer | Contents |
 |-------|----------|
-| `TransmissionKit` | UI-independent core: `RPCClient` (409 handshake, basic auth), Codable models, typed RPC wrappers, formatters. Testable without a daemon. |
+| `TransmissionKit` | UI-independent core: `RPCClient` (409 handshake, basic auth, classic and JSON-RPC 2.0 protocols), Codable models, typed RPC wrappers, formatters. Testable without a daemon. |
 | `TransmissionLocalization` | UI-independent language packs, locale selection, fallback and runtime language preference. |
 | `TransmissionRemoteGUI` | SwiftUI app: `AppModel` (`@Observable`), `NavigationSplitView` + inspector, tray, settings. |
 | `KitTests` | Standalone test runner (the CLT toolchain has no XCTest). |
 | `LocalizationTests` | Standalone tests for translation coverage, language selection, persistence and status formatting. |
 
-The client targets the **classic** Transmission RPC protocol
-(`{"method":"torrent-get","arguments":{…},"tag":N}`, camelCase fields), used by Transmission
-3.x and 4.0.x (4.1+ daemons work too, backwards compatibly).
+The client speaks both Transmission RPC protocols. It starts with the **classic** one
+(`{"method":"torrent-get","arguments":{…},"tag":N}`, camelCase/kebab-case fields), which every
+daemon from 3.x on understands, and switches to **JSON-RPC 2.0**
+(`{"jsonrpc":"2.0","method":"torrent_get","params":{…},"id":N}`, snake_case fields) as soon as
+the daemon reports RPC version 6.0.0 or later (Transmission 4.1+), from the 409 handshake's
+`X-Transmission-Rpc-Version` header or from `session-get`. The protocol can also be fixed per
+server.
 
 ## Requirements
 
@@ -176,10 +181,6 @@ brew install transmission-cli
 transmission-daemon --foreground --port 9091
 # then in the app: Settings (⌘,) → Servers → +  →  127.0.0.1 : 9091
 ```
-
-## Roadmap
-
-- JSON-RPC 2.0 (Transmission 4.1+) support
 
 ## Contributors
 
