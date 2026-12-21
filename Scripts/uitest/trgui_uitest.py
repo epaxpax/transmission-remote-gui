@@ -639,6 +639,18 @@ ev(5); $.NSThread.sleepForTimeInterval(0.1); ev(1); $.NSThread.sleepForTimeInter
     osa(f'run script "{js.replace(chr(34), chr(92) + chr(34))}" in "JavaScript"')
     _settle_primary_click()
 
+
+def double_click(x, y):
+    """Real double-click via CGEvent (the second press carries click state 2)."""
+    js = f'''ObjC.import("CoreGraphics"); ObjC.import("Foundation");
+function ev(t, n) {{ var e = $.CGEventCreateMouseEvent($(), t, $.CGPointMake({x}, {y}), 0); $.CGEventSetIntegerValueField(e, 1, n); $.CGEventPost(0, e); }}
+ev(5, 0); $.NSThread.sleepForTimeInterval(0.1);
+ev(1, 1); $.NSThread.sleepForTimeInterval(0.03); ev(2, 1); $.NSThread.sleepForTimeInterval(0.1);
+ev(1, 2); $.NSThread.sleepForTimeInterval(0.03); ev(2, 2);'''
+    osa(f'run script "{js.replace(chr(34), chr(92) + chr(34))}" in "JavaScript"')
+    _settle_primary_click()
+
+
 def right_click(x, y, ctrl=False):
     """Real secondary click (or Ctrl+primary click) via CGEvent."""
     if ctrl:

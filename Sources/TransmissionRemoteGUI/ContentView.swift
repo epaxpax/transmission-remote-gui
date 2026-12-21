@@ -50,7 +50,7 @@ struct ContentView: View {
             Group {
                 if inspectorPosition == .bottom {
                     VSplitView {
-                        TorrentListView()
+                        TorrentListView(detailsVisible: detailsVisible)
                             .frame(minHeight: 160)
                         if inspectorVisible {
                             TorrentDetailView()
@@ -62,7 +62,7 @@ struct ContentView: View {
                     }
                 } else {
                     HSplitView {
-                        TorrentListView()
+                        TorrentListView(detailsVisible: detailsVisible)
                             .frame(minWidth: 420)
                         if inspectorVisible {
                             TorrentDetailView()
@@ -143,13 +143,17 @@ struct ContentView: View {
     /// Toggles what is on screen: if the pane is hidden only because nothing is selected,
     /// ⌘I shows it (with its placeholder) instead of silently switching the preference off.
     private func toggleInspector() {
-        if inspectorVisible {
-            showInspector = false
-            showsEmptyInspector = false
-        } else {
-            showInspector = true
-            showsEmptyInspector = !hasSelection
-        }
+        setInspectorVisible(!inspectorVisible)
+    }
+
+    private func setInspectorVisible(_ visible: Bool) {
+        showInspector = visible
+        showsEmptyInspector = visible && !hasSelection
+    }
+
+    /// What is on screen, for the torrent list's double-click.
+    private var detailsVisible: Binding<Bool> {
+        Binding(get: { inspectorVisible }, set: { setInspectorVisible($0) })
     }
 
     /// Dragged files and links use the same destination confirmation as Finder/browser opens.
