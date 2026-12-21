@@ -10,6 +10,8 @@ struct TorrentTableView: NSViewRepresentable {
     var torrents: [Torrent]
     @Binding var selection: Set<Int>
     @Binding var sortOrder: [KeyPathComparator<Torrent>]
+    /// Whether the Details panel is on screen; double-clicking a row toggles it.
+    @Binding var detailsVisible: Bool
     var scale: Double = 1.0
     var effective: AppLanguage = .hungarian   // for tracking language changes (column header refresh)
     var serverID: UUID?
@@ -187,6 +189,7 @@ struct TorrentTableView: NSViewRepresentable {
         table.menuProvider = { [weak coordinator = context.coordinator] row in
             coordinator?.menu(forClickedRow: row)
         }
+        table.onFirstClick = { [weak coordinator = context.coordinator] in coordinator?.firstClick() }
 
         // Initial sort indicator on the header (the model's default: added date descending).
         table.sortDescriptors = [NSSortDescriptor(key: "added", ascending: false)]
@@ -215,6 +218,8 @@ struct TorrentTableView: NSViewRepresentable {
         weak var tableView: NSTableView?
         var data: [Torrent] = []
         private var isSyncingSelection = false
+        /// Details panel visibility just before the first click of a possible double-click.
+        private var detailsVisibleBeforeClick = false
         private var lastScale: Double = 1.0
         private var lastLanguage: AppLanguage?
 
@@ -442,8 +447,15 @@ struct TorrentTableView: NSViewRepresentable {
             parent.selection = Set(ids)
         }
 
+        func firstClick() {
+            detailsVisibleBeforeClick = parent.detailsVisible
+        }
+
+        /// Toggles the Details panel relative to its state before the double-click: the first
+        /// click may already have opened it by selecting a row, and must not count as "open".
         @objc func doubleClicked() {
-            // Double-click updates the detail view via the selection; there is no separate action.
+            guard let tv = tableView, tv.clickedRow >= 0 else { return }   // header or empty space
+            parent.detailsVisible = !detailsVisibleBeforeClick
         }
     }
 }
@@ -453,6 +465,13 @@ struct TorrentTableView: NSViewRepresentable {
 final class RowMenuTableView: NSTableView {
     /// Returns the menu for the clicked row index (`-1` when the click missed every row).
     var menuProvider: ((Int) -> NSMenu?)?
+    /// Called on a single click, before it changes the selection.
+    var onFirstClick: (() -> Void)?
+
+    override func mouseDown(with event: NSEvent) {
+        if event.clickCount == 1 { onFirstClick?() }
+        super.mouseDown(with: event)
+    }
 
     override func menu(for event: NSEvent) -> NSMenu? {
         _ = super.menu(for: event)   // let NSTableView set clickedRow/clickedColumn first
