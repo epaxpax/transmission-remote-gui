@@ -4,6 +4,8 @@ import TransmissionKit
 
 struct TorrentListView: View {
     @Environment(AppModel.self) private var model
+    /// Whether the Details panel is on screen; double-clicking a torrent toggles it.
+    @Binding var detailsVisible: Bool
 
     @State private var moveRequest: MoveRequest?
     @State private var renameRequest: RenameRequest?
@@ -31,6 +33,7 @@ struct TorrentListView: View {
                         torrents: model.displayedTorrents,
                         selection: $model.selection,
                         sortOrder: $model.sortOrder,
+                        detailsVisible: $detailsVisible,
                         scale: model.uiScale,
                         effective: Localization.shared.effective,  // header refreshes on language change
                         serverID: model.selectedServerID,
