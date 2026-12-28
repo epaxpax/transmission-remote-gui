@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Server → Disconnect / Connect (⇧⌘K / ⌘K) and the Settings tabs: without a connection only
-General and Servers are offered; reconnecting brings the daemon tabs back in the open Settings
-window (the tab toolbar used to keep the disconnected set until a restart). Also checks that the
-peer port test answers."""
+"""Server → Disconnect / Connect (⇧⌘K / ⌘K) and the Settings tabs: the toolbar always offers every
+tab (adding and removing tabs left the macOS 26 toolbar half drawn); without a connection a daemon
+tab shows a placeholder, and reconnecting brings its controls back in the open Settings window.
+Also checks that the peer port test answers."""
 import os, sys, time
 sys.path.insert(0, os.path.dirname(__file__))
 import trgui_uitest as ui
@@ -61,16 +61,22 @@ try:
 
     ui.activate()
     key("k", shift=True)   # Server → Disconnect
-    ui.wait_for(lambda: not has_tab("Speed"), timeout=15, what="daemon tabs gone after disconnect")
-    check("disconnected: only General and Servers", has_tab("General") and has_tab("Servers") and not has_tab("Speed"))
+    ui.wait_for(lambda: ui.id_exists("settings.notConnected", settings_window()), timeout=15,
+                what="placeholder in the Peers tab after disconnect")
+    check("disconnected: every tab stays in the toolbar",
+          all(has_tab(n) for n in ("General", "Servers", "Speed", "Peers", "Network")))
+    check("disconnected: the daemon tab shows the placeholder",
+          not ui.id_exists("settings.portTest", settings_window()))
 
     ui.activate()
     key("k")               # Server → Connect
     try:
-        ui.wait_for(lambda: has_tab("Speed"), timeout=20, what="daemon tabs back after reconnect")
+        ui.wait_for(lambda: ui.id_exists("settings.portTest", settings_window()), timeout=20,
+                    what="Peers controls back after reconnect")
     except AssertionError:
         pass
-    check("reconnected: daemon tabs are back without a restart", has_tab("Speed"))
+    check("reconnected: the daemon tab's controls are back without a restart",
+          ui.id_exists("settings.portTest", settings_window()))
 finally:
     ui.teardown()
 
