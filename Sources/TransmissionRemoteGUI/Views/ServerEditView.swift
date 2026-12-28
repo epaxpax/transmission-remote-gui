@@ -77,23 +77,28 @@ struct ServerEditView: View {
 
     private var isEditing: Bool { server != nil }
 
+    private var sectionPicker: some View {
+        Picker("", selection: $section) {
+            Text(loc("Csatlakozás")).tag(EditSection.connection)
+            Text(loc("Útvonal-hozzárendelések")).tag(EditSection.pathMappings)
+            Text(loc("Figyelt mappa")).tag(EditSection.watchFolder)
+        }
+        .labelsHidden()
+        .accessibilityIdentifier("server.sections")
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(isEditing ? loc("Szerver szerkesztése") : loc("Új szerver"))
                 .font(.title2.bold())
                 .padding(.bottom, 12)
 
-            Picker("", selection: $section) {
-                Text(loc("Csatlakozás")).tag(EditSection.connection)
-                Text(loc("Útvonal-hozzárendelések")).tag(EditSection.pathMappings)
-                Text(loc("Figyelt mappa")).tag(EditSection.watchFolder)
+            ViewThatFits(in: .horizontal) {
+                sectionPicker.pickerStyle(.segmented).fixedSize()
+                sectionPicker.pickerStyle(.menu).fixedSize()
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .fixedSize()
             .frame(maxWidth: .infinity)
             .padding(.bottom, 8)
-            .accessibilityIdentifier("server.sections")
 
             Group {
                 switch section {

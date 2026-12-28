@@ -18,22 +18,30 @@ struct SettingsView: View {
             // Server management — available without a connection (connecting starts here).
             ServersSettingsTab().tabItem { Label(loc("Szerverek"), systemImage: "server.rack") }.tag("servers")
 
-            // The daemon's global settings — only with a live connection.
+            // The daemon's global settings. The tabs are always there: adding and removing
+            // toolbar tabs while the window is open left the macOS 26 toolbar half drawn.
+            daemonTab(loc("Sebesség"), "speedometer", "speed") { SpeedSettingsTab() }
+            daemonTab(loc("Peerek"), "person.2", "peers") { PeerSettingsTab() }
+            daemonTab(loc("Hálózat"), "network", "network") { NetworkSettingsTab() }
+            daemonTab(loc("Sorok"), "list.number", "queue") { QueueSettingsTab() }
+            daemonTab(loc("Letöltés"), "arrow.down.circle", "download") { DownloadSettingsTab() }
+            daemonTab(loc("Seedelés"), "arrow.up.circle", "seeding") { SeedingSettingsTab() }
+        }
+    }
+
+    /// A daemon settings tab; without a connection it shows a placeholder instead.
+    private func daemonTab<Content: View>(_ title: String, _ icon: String, _ tag: String,
+                                          @ViewBuilder content: () -> Content) -> some View {
+        Group {
             if model.sessionInfo != nil {
-                SpeedSettingsTab().tabItem { Label(loc("Sebesség"), systemImage: "speedometer") }.tag("speed")
-                PeerSettingsTab().tabItem { Label(loc("Peerek"), systemImage: "person.2") }.tag("peers")
-                NetworkSettingsTab().tabItem { Label(loc("Hálózat"), systemImage: "network") }.tag("network")
-                QueueSettingsTab().tabItem { Label(loc("Sorok"), systemImage: "list.number") }.tag("queue")
-                DownloadSettingsTab().tabItem { Label(loc("Letöltés"), systemImage: "arrow.down.circle") }.tag("download")
-                SeedingSettingsTab().tabItem { Label(loc("Seedelés"), systemImage: "arrow.up.circle") }.tag("seeding")
+                content()
+            } else {
+                ContentUnavailableView(loc("Nincs kapcsolat"), systemImage: "bolt.horizontal.circle")
+                    .accessibilityIdentifier("settings.notConnected")
             }
         }
-        // The Settings window's tab toolbar does not pick up tabs that appear later, so it is
-        // rebuilt when the connection comes or goes (the selected tab is kept, when it exists).
-        .id(model.sessionInfo != nil)
-        .onChange(of: model.sessionInfo != nil) { _, connected in
-            if !connected, !["general", "servers"].contains(selection) { selection = "servers" }
-        }
+        .tabItem { Label(title, systemImage: icon) }
+        .tag(tag)
     }
 }
 
