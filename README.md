@@ -30,6 +30,7 @@ classic [transgui](https://github.com/transmission-remote-gui/transgui) (Lazarus
 - **Open With / double-click** a `.torrent` in Finder, click a **magnet link**, or drop a torrent onto the window — asks where to save before adding to the current server (queued until connected if the app was closed). The Add dialog offers the remote folders from your server's path mappings, and Cancel submits nothing. Choosing a `.torrent` file in the dialog also waits for Add.
 - Start / stop / remove (optionally along with data), **verify**, and **reannounce** — from the toolbar or the row's **right-click context menu**
 - **Right-click context menu** on torrent rows, which also offers **move** (`torrent-set-location`, with an optional "move the files" switch), **rename** (`torrent-rename-path`), and copy name / hash. A click inside a multi-selection acts on the whole selection, like Finder.
+- **Replace Location…** (right-click, #95): search and replace part of the download path of every selected torrent — literal or **regular expression** (`$1` capture groups), with a **live preview** of old → new paths, and the choice of moving the files or only updating the registered location. Torrents ending up in the same folder share one `torrent-set-location` call
 - **Batch-edit properties** of the selected torrents (right-click → *Properties…*): download / upload limit, honour global speed limits, bandwidth priority, peer limit and labels. Fields where the torrents differ show as *Mixed*; nothing changes unless you edit it. Labels can be **added / removed** (every other label stays) or **replaced** as a whole list (labels need Transmission 3.00+)
 - **Labels from the right-click menu**: *Labels* submenu with every known label ticked when all selected torrents have it (a dash when only some do) — click to add / remove it on the whole selection, plus *Remove All Labels* and *New label…*
 - **Details panel** (toggled with ⌘I or by double-clicking a torrent) with tabs: **General / Files / Peers / Trackers**
@@ -48,8 +49,8 @@ classic [transgui](https://github.com/transmission-remote-gui/transgui) (Lazarus
 - **Sequential ("streaming") download** (Transmission 4.1+) — pieces download in order so media can be watched while still downloading; no official GUI/Web UI exposes this yet
 - **Multiple servers**, managed in Settings; passwords stored in the **Keychain**; **auto-connect** to the last used server on launch
 - **Show in Finder** via per-server remote-to-local [path mappings](docs/path-mappings.md) for mounted shares (the menu item appears once a server has a mapping)
-- **Window and menus**: the Details panel sits **right or bottom** (the arrow next to the Details toolbar button, or *View → Details Position*); sidebar sections collapse and stay collapsed; *Server → Connect / Disconnect* (⌘K / ⇧⌘K) stops polling without quitting; *Window → Main Window* (⌘1) reopens a closed window; the Move dialog has the same favorite / recent folders as the Add dialog, and with path mappings both can **pick a folder on the mounted share** and translate it to the server path; Show in Finder with several torrents opens each containing folder
-- **Files tab** in compact columns (name, size, done, priority); select several files or folders and right-click to download / skip them or set their priority in one go. **Menu bar item** is one click target (icon and speeds) and can be hidden in Settings → General (the Dock icon then stays). **Port test** next to the peer port (Settings → Peers). Settings tabs follow a disconnect / reconnect right away
+- **Window and menus**: the Details panel sits **right or bottom**, with a small grabber marking its divider (the arrow next to the Details toolbar button, or *View → Details Position*); sidebar sections collapse and stay collapsed; *Server → Connect / Disconnect* (⌘K / ⇧⌘K) stops polling without quitting; *Window → Main Window* (⌘1) reopens a closed window; the Move dialog has the same favorite / recent folders as the Add dialog, and with path mappings both can **pick a folder on the mounted share** and translate it to the server path; Show in Finder with several torrents opens each containing folder
+- **Files tab** in compact columns (name, size, done, priority); select several files or folders and right-click to download / skip them or set their priority in one go, or **rename a single file or folder** inside the torrent (`torrent-rename-path`, seeding keeps going). **Menu bar item** is one click target (icon and speeds) and can be hidden in Settings → General (the Dock icon then stays). **Port test** next to the peer port (Settings → Peers). Settings tabs follow a disconnect / reconnect right away
 - Full **session settings** (speed, peers, network, queues, download, seeding) — written immediately via `session-set`
 - **Turtle mode** (alternative speed limits) with one click, plus a **bandwidth scheduler** (turbo on/off by time of day and day of week)
 - **Notification** when a torrent finishes downloading
@@ -154,6 +155,7 @@ Docker, via Accessibility, real mouse input and screenshots:
 python3 Scripts/uitest/test_open_with.py       # Open With / magnet links
 python3 Scripts/uitest/test_context_menu.py    # row context menu on every column
 python3 Scripts/uitest/test_properties.py      # batch property editor: mixed values, only edited fields sent
+python3 Scripts/uitest/test_replace_location.py # bulk location replace: preview, literal + regex, Cancel (tr3 + tr4)
 python3 Scripts/uitest/test_columns.py         # header menu: show/hide columns, persistence, reset
 python3 Scripts/uitest/test_queue.py           # queue moves, multi-selection, filtered/sorted lists (tr3 + tr4)
 python3 Scripts/uitest/test_trackers.py        # tracker add/remove, tiers and sidebar cache (tr3 + tr4)
@@ -161,7 +163,7 @@ python3 Scripts/uitest/test_detail_tabs.py     # detail tab selection while swit
 python3 Scripts/uitest/test_filters.py         # sidebar tracker / folder filters, "All" rows
 python3 Scripts/uitest/test_peers.py           # Peers tab: flags, sorting (made-up peers via a local proxy)
 python3 Scripts/uitest/test_path_mappings.py   # Show in Finder via path mappings (local mock server)
-python3 Scripts/uitest/test_file_tree.py       # Files tab tree: expand, folder select/priority (local mock server)
+python3 Scripts/uitest/test_file_tree.py       # Files tab tree: expand, folder select/priority, rename (local mock server)
 python3 Scripts/uitest/test_updates.py         # update check + opt-in usage ping (local server)
 python3 Scripts/uitest/test_add_download_dir.py # Add dialog: per-torrent download folder, favorites, history
 python3 Scripts/uitest/test_labels.py          # label pickers: Add dialog, list column, detail pane

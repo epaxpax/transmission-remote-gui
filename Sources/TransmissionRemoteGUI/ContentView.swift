@@ -55,6 +55,7 @@ struct ContentView: View {
                         if inspectorVisible {
                             TorrentDetailView()
                                 .frame(minHeight: 200, idealHeight: inspectorHeight, maxHeight: .infinity)
+                                .overlay(alignment: .top) { SplitGrip(vertical: false) }
                                 .background(SplitDividerDragObserver { size in
                                     UserDefaults.standard.set(Double(size.height), forKey: Self.inspectorHeightKey)
                                 })
@@ -67,6 +68,7 @@ struct ContentView: View {
                         if inspectorVisible {
                             TorrentDetailView()
                                 .frame(minWidth: 340, idealWidth: inspectorWidth, maxWidth: .infinity)
+                                .overlay(alignment: .leading) { SplitGrip(vertical: true) }
                                 .background(SplitDividerDragObserver { size in
                                     UserDefaults.standard.set(Double(size.width), forKey: Self.inspectorWidthKey)
                                 })
@@ -301,6 +303,22 @@ struct ContentView: View {
             }
             .help(loc("Részletek panel megjelenítése/elrejtése (⌘I)"))
         }
+    }
+}
+
+/// A small grabber at the Details panel's edge, so the split divider does not look like
+/// just another row separator. Drawn by SwiftUI on top of the pane, purely visual: the
+/// divider itself (and NSSplitView's styling of it) is left alone.
+private struct SplitGrip: View {
+    let vertical: Bool
+
+    var body: some View {
+        Capsule()
+            .fill(.tertiary)
+            .frame(width: vertical ? 4 : 36, height: vertical ? 36 : 4)
+            .padding(vertical ? .leading : .top, 2)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 

@@ -771,6 +771,17 @@ final class AppModel {
         await perform { try await $0.torrentSetLocation(ids: ids ?? self.selectionIDs, location: location, move: move) }
     }
 
+    /// Bulk location replace: one `torrent-set-location` per target directory, stopping at
+    /// the first failure so the error is not buried under follow-up calls.
+    func setLocations(_ groups: [LocationReplace.Group], move: Bool) async {
+        await perform {
+            for group in groups {
+                try await $0.torrentSetLocation(ids: .ids(group.torrentIDs.map { RPCIdentifier.id($0) }),
+                                                location: group.location, move: move)
+            }
+        }
+    }
+
     /// Rename a single torrent's top-level path, i.e. the name shown in the list.
     func rename(id: Int, from oldName: String, to newName: String) async {
         await perform { try await $0.torrentRenamePath(id: id, path: oldName, name: newName) }

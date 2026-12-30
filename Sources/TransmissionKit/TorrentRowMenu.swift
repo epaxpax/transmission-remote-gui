@@ -12,6 +12,7 @@ public enum TorrentRowCommand: String, CaseIterable, Sendable {
     case queueDown
     case queueBottom
     case move
+    case replaceLocation
     case rename
     case editProperties
     case verify
@@ -42,6 +43,7 @@ public enum TorrentRowMenu {
         Entry(command: .start, titleKey: "Indítás", separatorAfter: false),
         Entry(command: .stop, titleKey: "Leállítás", separatorAfter: true),
         Entry(command: .move, titleKey: "Áthelyezés…", separatorAfter: false),
+        Entry(command: .replaceLocation, titleKey: "Útvonal cseréje…", separatorAfter: false),
         Entry(command: .rename, titleKey: "Átnevezés…", separatorAfter: false),
         Entry(command: .editProperties, titleKey: "Tulajdonságok…", separatorAfter: true),
         Entry(command: .verify, titleKey: "Ellenőrzés (verify)", separatorAfter: false),
@@ -108,6 +110,8 @@ public enum TorrentRowMenu {
             return torrents.contains { $0.hashString?.isEmpty == false }
         case .showInFinder:
             return torrents.allSatisfy { $0.downloadDir?.isEmpty == false }
+        case .replaceLocation:
+            return torrents.contains { $0.downloadDir?.isEmpty == false }
         case .queueTop, .queueUp, .queueDown, .queueBottom, .move, .editProperties, .removeKeepData, .removeWithData:
             return true
         }
