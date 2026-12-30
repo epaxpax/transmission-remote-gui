@@ -1255,5 +1255,6 @@ await testWatchFolder(t)
 await testHostLocality(t)
 await testAppearance(t)
 await testJSONRPC(t)
+await testLocationReplace(t)
 
 exit(Int32(t.summary()))

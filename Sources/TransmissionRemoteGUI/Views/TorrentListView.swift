@@ -8,6 +8,7 @@ struct TorrentListView: View {
     @Binding var detailsVisible: Bool
 
     @State private var moveRequest: MoveRequest?
+    @State private var replaceRequest: ReplaceLocationRequest?
     @State private var renameRequest: RenameRequest?
     @State private var propertiesRequest: PropertiesRequest?
     @State private var removeRequest: RemoveRequest?
@@ -54,6 +55,11 @@ struct TorrentListView: View {
                 Task { await model.setLocation(location, move: move, ids: request.ids) }
             }
             .environment(model)
+        }
+        .sheet(item: $replaceRequest) { request in
+            ReplaceLocationView(torrents: request.torrents) { groups, move in
+                Task { await model.setLocations(groups, move: move) }
+            }
         }
         .sheet(item: $renameRequest) { request in
             RenameTorrentView(torrent: request.torrent) { newName in
@@ -118,6 +124,8 @@ struct TorrentListView: View {
             Task { await model.reannounce(ids: ids) }
         case .move:
             moveRequest = MoveRequest(torrents: targets)
+        case .replaceLocation:
+            replaceRequest = ReplaceLocationRequest(torrents: targets)
         case .editProperties:
             propertiesRequest = PropertiesRequest(torrents: targets)
         case .rename:
@@ -165,6 +173,11 @@ private struct MoveRequest: Identifiable {
     let id = UUID()
     let torrents: [Torrent]
     var ids: RPCIds { .ids(torrents.map { RPCIdentifier.id($0.id) }) }
+}
+
+private struct ReplaceLocationRequest: Identifiable {
+    let id = UUID()
+    let torrents: [Torrent]
 }
 
 private struct PropertiesRequest: Identifiable {

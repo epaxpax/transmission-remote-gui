@@ -253,6 +253,9 @@ private struct FilesTab: View {
     /// Keep the last visible tree until the newly selected torrent has file metadata.
     @State private var lastLoadedTorrent: Torrent?
 
+    /// The file or folder whose rename sheet is up.
+    @State private var renameTarget: FileTreeNode?
+
     private var isLoading: Bool { torrent.files == nil }
     private var displayedTorrent: Torrent {
         isLoading ? (lastLoadedTorrent ?? torrent) : torrent
@@ -287,6 +290,14 @@ private struct FilesTab: View {
         }
         .disabled(isLoading)
         .allowsHitTesting(!isLoading)
+        // Outside `.disabled`, so a refresh that briefly drops the file list cannot grey out the sheet.
+        .sheet(item: $renameTarget) { node in
+            let torrentID = torrent.id
+            RenameTorrentView(title: node.isDirectory ? loc("Mappa átnevezése") : loc("Fájl átnevezése"),
+                              currentName: node.name) { newName in
+                Task { await model.rename(id: torrentID, from: node.path, to: newName) }
+            }
+        }
         .onChange(of: torrent, initial: true) { old, updated in
             if updated.files != nil { lastLoadedTorrent = updated }
             if old.id != updated.id { selectedFiles = [] }
@@ -316,9 +327,12 @@ private struct FilesTab: View {
             Button(loc("Normál")) { apply(FileTree.priorityArgs(torrentID: torrent.id, indices: indices, priority: .normal)) }
             Button(loc("Alacsony")) { apply(FileTree.priorityArgs(torrentID: torrent.id, indices: indices, priority: .low)) }
         }
-        if canShowInFinder, targets.count == 1, let node = targets.first {
+        if targets.count == 1, let node = targets.first {
             Divider()
-            Button(loc("Megjelenítés a Finderben")) { showInFinder(node) }
+            Button(loc("Átnevezés…")) { if !isLoading { renameTarget = node } }
+            if canShowInFinder {
+                Button(loc("Megjelenítés a Finderben")) { showInFinder(node) }
+            }
         }
     }
 

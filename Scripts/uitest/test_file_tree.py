@@ -21,6 +21,7 @@ T = "table 1 of scroll area 1 of group 1 of splitter group 1 of group 2 of split
 TG = "tab group 1 of group 2 of splitter group 1 of group 2 of splitter group 1 of group 1 of window 1"
 FILES = ["Show/S01/e01.mkv", "Show/S01/e02.mkv", "Show/Extras/info.nfo", "Show/S01/e03.mkv"]
 failed = []
+KEY_RENAME = [15, 14, 45, 36]   # type-select "ren" (Rename…), Return
 
 
 def check(name, ok, detail=""):
@@ -67,6 +68,7 @@ def main():
              "fileStats": [{"bytesCompleted": 7, "wanted": True, "priority": 0}],
              "trackers": [], "trackerStats": [], "peers": [], "labels": []}]
     sets = []
+    renames = []
     blocked = []
 
     def tree_row():
@@ -100,6 +102,14 @@ def main():
                 for key, level in [("priority-low", -1), ("priority-normal", 0), ("priority-high", 1)]:
                     for index in arguments.get(key, []):
                         priority[index] = level
+            elif method == "torrent-rename-path":
+                renames.append(arguments)
+                old, new = arguments["path"], arguments["name"]
+                parent = old.rsplit("/", 1)[0] + "/" if "/" in old else ""
+                for i, name in enumerate(FILES):
+                    if name == old or name.startswith(old + "/"):
+                        FILES[i] = parent + new + name[len(old):]
+                response = {"id": 1, "path": old, "name": new}
             elif method == "session-get":
                 response = {"version": "4.0.5", "rpc-version": 17, "download-dir": "/srv/media"}
             elif method == "session-stats":
@@ -192,13 +202,27 @@ def main():
             check(f"Show in Finder: {identifier}", True)
             ui.activate(); time.sleep(1)
 
+        sheet = "sheet 1 of window 1"
+        for old, new, row in [("Show/S01/e01.mkv", "e01 renamed.mkv", "files.row.Show/S01/e01 renamed.mkv"),
+                              ("Show/Extras", "Bonus", "files.row.Show/Bonus/")]:
+            x, y = centre("files.row." + old + ("" if old.endswith(".mkv") else "/"))
+            ui.context_menu_pick(x, y, KEY_RENAME)
+            ui.wait_for(lambda: ui.id_exists("rename.name", sheet), what="rename sheet")
+            check(f"rename sheet prefilled: {old}", ui.id_value("rename.name", sheet) == old.rsplit("/", 1)[1],
+                  ui.id_value("rename.name", sheet))
+            ui.id_type("rename.name", new, sheet); time.sleep(0.5)
+            ui.id_click("rename.submit", sheet)
+            ui.wait_for(lambda: exists(row), what=f"renamed row {row}")
+            check(f"rename sends one torrent-rename-path: {old}",
+                  renames[-1:] == [{"ids": [1], "path": old, "name": new}], renames)
+
         press("files.disclosure.Show/")
         check("collapsing the root hides everything below", not exists("files.row.Show/S01/"))
 
         ui.ax(f'set value of attribute "AXSelected" of row 2 of {T} to true'); time.sleep(3)
         ui.wait_for(lambda: exists("files.row.single.mkv"), what="single-file torrent row")
         check("single-file torrent: one file row, no disclosure", not exists("files.disclosure.single.mkv"))
-        check("only torrent-get / torrent-set used", not blocked, blocked)
+        check("only torrent-get / torrent-set / torrent-rename-path used", not blocked, blocked)
     finally:
         ui.teardown()
         mock.shutdown()
